@@ -5,8 +5,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
  * Base for tests that need the full app on a real Postgres. Every test starts from the seeded
@@ -40,5 +44,23 @@ public abstract class IntegrationTest {
 
     protected long balanceOf(long catId) {
         return jdbc.queryForObject("SELECT balance FROM cats WHERE id = ?", Long.class, catId);
+    }
+
+    protected ResultActions postTransfer(String idempotencyKey, long fromCatId, long toCatId, long amount)
+            throws Exception {
+        return postTransferJson(idempotencyKey,
+                "{\"fromCatId\":%d,\"toCatId\":%d,\"amount\":%d}".formatted(fromCatId, toCatId, amount));
+    }
+
+    protected ResultActions postTransferJson(String idempotencyKey, String json) throws Exception {
+        var request = post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content(json);
+        if (idempotencyKey != null) {
+            request.header("Idempotency-Key", idempotencyKey);
+        }
+        return mockMvc.perform(request);
+    }
+
+    protected long countRows(String table) {
+        return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class);
     }
 }
