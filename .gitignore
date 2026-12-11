@@ -1,0 +1,26 @@
+# Assessment brief (not ours to publish)
+meowpay-fullstack-takehome.pdf
+Task.md
+
+# Java / Maven
+backend/target/
+*.class
+*.log
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local env
+.env
+.env.*
+!.env.example
