@@ -21,6 +21,12 @@ spring:
     mapper:
       allow-coercion-of-scalars: false
 
+logging:
+  structured:
+    # JSON (Elastic Common Schema) logs; key-value pairs from the SLF4J fluent API become fields.
+    format:
+      console: ecs
+
 server:
   port: ${PORT:8080}
   error:
