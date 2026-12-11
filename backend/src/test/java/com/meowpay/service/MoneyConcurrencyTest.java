@@ -3,6 +3,7 @@ package com.meowpay.service;
 import com.meowpay.exception.MeowPayException;
 import com.meowpay.service.model.IdempotencyKey;
 import com.meowpay.service.model.TopUpCommand;
+import com.meowpay.service.model.WithdrawalCommand;
 import com.meowpay.service.model.TransferCommand;
 import com.meowpay.service.model.TransferOutcome;
 import com.meowpay.support.IntegrationTest;
@@ -49,6 +50,9 @@ class MoneyConcurrencyTest extends IntegrationTest {
 
     @Autowired
     private CatService catService;
+
+    @Autowired
+    private WithdrawalService withdrawalService;
 
     @Autowired
     private TopUpProcessor topUpProcessor;
@@ -102,6 +106,32 @@ class MoneyConcurrencyTest extends IntegrationTest {
         assertThat(outcomes).filteredOn(TransferOutcome::declined).hasSize(attempts - 5);
         assertThat(balanceOf(shadow)).isZero();
         assertThat(balanceOf(whiskers)).isEqualTo(550);
+        assertBalancesReconcileWithLedger();
+    }
+
+    @Test
+    void withdrawalsAndTransfersDrainingOneCatNeverOverspend() throws Exception {
+        long shadow = catIdByName("Shadow"); // 50 treats
+        long whiskers = catIdByName("Whiskers");
+        int attempts = 20;
+        long amount = 10;
+
+        List<Callable<Boolean>> tasks = new ArrayList<>();
+        for (int i = 0; i < attempts; i++) {
+            String key = "drain-mixed-" + i;
+            if (i % 2 == 0) {
+                tasks.add(() -> !withdrawalService.withdraw(
+                        IdempotencyKey.of(key), new WithdrawalCommand(shadow, amount)).declined());
+            } else {
+                tasks.add(() -> !transferService.transfer(
+                        IdempotencyKey.of(key), new TransferCommand(shadow, whiskers, amount)).declined());
+            }
+        }
+
+        List<Boolean> succeeded = runAllAtOnce(tasks);
+
+        assertThat(succeeded).filteredOn(Boolean::booleanValue).hasSize(5);
+        assertThat(balanceOf(shadow)).isZero();
         assertBalancesReconcileWithLedger();
     }
 

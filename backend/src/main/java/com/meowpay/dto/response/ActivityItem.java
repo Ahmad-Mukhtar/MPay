@@ -8,8 +8,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * One line of a cat's activity, with names so the UI needs no extra lookups. A top-up has no
- * sender ({@code fromCatId}/{@code fromCatName} are omitted) and is always COMPLETED.
+ * One line of a cat's activity, with names so the UI needs no extra lookups. A top-up has only
+ * a receiving cat ({@code to*}) and is always COMPLETED; a withdrawal has only a giving cat
+ * ({@code from*}) and can be DECLINED like a transfer. Absent fields are omitted.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ActivityItem(
@@ -17,7 +18,7 @@ public record ActivityItem(
         UUID id,
         Long fromCatId,
         String fromCatName,
-        long toCatId,
+        Long toCatId,
         String toCatName,
         long amount,
         TransferStatus status,

@@ -36,4 +36,10 @@ public class LedgerService {
     public void recordTopUp(UUID topUpId, long catId, long amount, Instant at) {
         ledgerEntryRepository.save(LedgerEntry.topUp(catId, topUpId, amount, at));
     }
+
+    /** One negative WITHDRAWAL entry for treats taken out; same transaction rule as transfers. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordWithdrawal(UUID withdrawalId, long catId, long amount, Instant at) {
+        ledgerEntryRepository.save(LedgerEntry.withdrawal(catId, withdrawalId, amount, at));
+    }
 }

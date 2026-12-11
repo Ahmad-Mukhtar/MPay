@@ -23,7 +23,7 @@ public class ActivityController {
         this.activityService = activityService;
     }
 
-    /** Transfers (sent, received, declined) and top-ups for one cat, newest first. */
+    /** Transfers (sent, received, declined), top-ups and withdrawals for one cat, newest first. */
     @GetMapping("/api/cats/{catId}/activity")
     public List<ActivityItem> activity(
             @PathVariable long catId,

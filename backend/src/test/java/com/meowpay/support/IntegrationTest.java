@@ -33,6 +33,7 @@ public abstract class IntegrationTest {
         jdbc.update("DELETE FROM ledger_entries WHERE entry_type <> 'OPENING'");
         jdbc.update("DELETE FROM transfers");
         jdbc.update("DELETE FROM top_ups");
+        jdbc.update("DELETE FROM withdrawals");
         // Cats created by a test have no OPENING entry; seeded cats always do.
         jdbc.update("""
                 DELETE FROM cats
@@ -69,6 +70,15 @@ public abstract class IntegrationTest {
 
     protected ResultActions postTopUp(String idempotencyKey, long catId, String amountJson) throws Exception {
         var request = post("/api/cats/{id}/top-ups", catId).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"amount\":" + amountJson + "}");
+        if (idempotencyKey != null) {
+            request.header("Idempotency-Key", idempotencyKey);
+        }
+        return mockMvc.perform(request);
+    }
+
+    protected ResultActions postWithdrawal(String idempotencyKey, long catId, String amountJson) throws Exception {
+        var request = post("/api/cats/{id}/withdrawals", catId).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"amount\":" + amountJson + "}");
         if (idempotencyKey != null) {
             request.header("Idempotency-Key", idempotencyKey);
