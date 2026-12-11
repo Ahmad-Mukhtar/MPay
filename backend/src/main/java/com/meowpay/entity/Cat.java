@@ -29,6 +29,14 @@ public class Cat {
         // for JPA
     }
 
+    /** A new wallet always starts empty; treats only arrive through ledgered money-in flows. */
+    public static Cat named(String name) {
+        Cat cat = new Cat();
+        cat.name = name;
+        cat.balance = 0;
+        return cat;
+    }
+
     public Long getId() {
         return id;
     }

@@ -14,6 +14,9 @@ public interface CatRepository extends JpaRepository<Cat, Long> {
 
     List<Cat> findAllByOrderByNameAsc();
 
+    /** Uses the column's collation, so the check is case-insensitive like the UNIQUE index. */
+    boolean existsByName(String name);
+
     /**
      * {@code SELECT ... FOR UPDATE}: holds the row lock until the surrounding transaction ends,
      * so no other transaction can read-modify-write this balance in the meantime.

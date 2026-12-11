@@ -14,6 +14,7 @@ public enum ErrorCode {
     UNSUPPORTED_REQUEST(HttpStatus.BAD_REQUEST, "Unsupported request"),
     CAT_NOT_FOUND(HttpStatus.NOT_FOUND, "Cat not found"),
     IDEMPOTENCY_CONFLICT(HttpStatus.CONFLICT, "Idempotency key already used with a different request"),
+    CAT_NAME_TAKEN(HttpStatus.CONFLICT, "Cat name already taken"),
     SELF_TRANSFER(HttpStatus.UNPROCESSABLE_ENTITY, "A cat cannot send treats to itself"),
     INSUFFICIENT_FUNDS(HttpStatus.UNPROCESSABLE_ENTITY, "Insufficient funds"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Internal error");

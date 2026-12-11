@@ -30,7 +30,7 @@ class IdempotencyTest extends IntegrationTest {
 
         String replay = postTransfer("retry-1", whiskers, mittens, 100)
                 .andExpect(status().isCreated())
-                .andExpect(header().string(TransferController.REPLAYED_HEADER, "true"))
+                .andExpect(header().string(ApiHeaders.IDEMPOTENT_REPLAYED, "true"))
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(replay).isEqualTo(original);
@@ -50,7 +50,7 @@ class IdempotencyTest extends IntegrationTest {
 
         String replay = postTransfer("declined-1", shadow, whiskers, 80)
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(header().string(TransferController.REPLAYED_HEADER, "true"))
+                .andExpect(header().string(ApiHeaders.IDEMPOTENT_REPLAYED, "true"))
                 .andExpect(jsonPath("$.code").value("INSUFFICIENT_FUNDS"))
                 .andReturn().getResponse().getContentAsString();
 

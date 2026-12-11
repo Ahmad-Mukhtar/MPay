@@ -29,8 +29,6 @@ import java.util.List;
 @RequestMapping("/api")
 public class TransferController {
 
-    public static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
-    public static final String REPLAYED_HEADER = "Idempotent-Replayed";
     private static final String DEFAULT_HISTORY_LIMIT = "20";
     private static final int MAX_HISTORY_LIMIT = 100;
 
@@ -47,7 +45,7 @@ public class TransferController {
      */
     @PostMapping("/transfers")
     public ResponseEntity<Object> createTransfer(
-            @RequestHeader(name = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
+            @RequestHeader(name = ApiHeaders.IDEMPOTENCY_KEY, required = false) String idempotencyKey,
             @Valid @RequestBody TransferRequest request) {
         TransferOutcome outcome = transferService.transfer(
                 IdempotencyKey.of(idempotencyKey), TransferMapper.toCommand(request));
@@ -55,7 +53,7 @@ public class TransferController {
         HttpStatus status = outcome.declined() ? HttpStatus.UNPROCESSABLE_ENTITY : HttpStatus.CREATED;
         ResponseEntity.BodyBuilder response = ResponseEntity.status(status);
         if (outcome.replayed()) {
-            response.header(REPLAYED_HEADER, Boolean.TRUE.toString());
+            response.header(ApiHeaders.IDEMPOTENT_REPLAYED, Boolean.TRUE.toString());
         }
         return response.body(outcome.declined() ? declinedProblem(outcome.transfer()) : outcome.transfer());
     }

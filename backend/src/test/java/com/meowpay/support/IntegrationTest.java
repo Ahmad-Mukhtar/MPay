@@ -1,5 +1,6 @@
 package com.meowpay.support;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -31,6 +32,11 @@ public abstract class IntegrationTest {
     void resetToSeededState() {
         jdbc.update("DELETE FROM ledger_entries WHERE entry_type <> 'OPENING'");
         jdbc.update("DELETE FROM transfers");
+        // Cats created by a test have no OPENING entry; seeded cats always do.
+        jdbc.update("""
+                DELETE FROM cats
+                WHERE id NOT IN (SELECT cat_id FROM ledger_entries WHERE entry_type = 'OPENING')
+                """);
         jdbc.update("""
                 UPDATE cats c
                 JOIN ledger_entries l ON l.cat_id = c.id AND l.entry_type = 'OPENING'
@@ -58,6 +64,13 @@ public abstract class IntegrationTest {
             request.header("Idempotency-Key", idempotencyKey);
         }
         return mockMvc.perform(request);
+    }
+
+    protected long createCat(String name) throws Exception {
+        String body = mockMvc.perform(post("/api/cats").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"" + name + "\"}"))
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.<Number>read(body, "$.id").longValue();
     }
 
     protected long countRows(String table) {

@@ -33,7 +33,7 @@ class TransferRulesTest extends IntegrationTest {
     void completedTransferMovesTreatsAndWritesBalancedLedgerEntries() throws Exception {
         postTransfer(newKey(), whiskers, shadow, 120)
                 .andExpect(status().isCreated())
-                .andExpect(header().doesNotExist(TransferController.REPLAYED_HEADER))
+                .andExpect(header().doesNotExist(ApiHeaders.IDEMPOTENT_REPLAYED))
                 .andExpect(jsonPath("$.id", notNullValue()))
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.amount").value(120))
