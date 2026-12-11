@@ -11,6 +11,7 @@ public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Request validation failed"),
     MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "Malformed request"),
     INVALID_IDEMPOTENCY_KEY(HttpStatus.BAD_REQUEST, "Missing or invalid Idempotency-Key header"),
+    INVALID_CAT_NAME(HttpStatus.BAD_REQUEST, "Invalid cat name"),
     UNSUPPORTED_REQUEST(HttpStatus.BAD_REQUEST, "Unsupported request"),
     CAT_NOT_FOUND(HttpStatus.NOT_FOUND, "Cat not found"),
     IDEMPOTENCY_CONFLICT(HttpStatus.CONFLICT, "Idempotency key already used with a different request"),

@@ -6,6 +6,7 @@ import com.meowpay.exception.ErrorCode;
 import com.meowpay.exception.MeowPayException;
 import com.meowpay.mapper.CatMapper;
 import com.meowpay.repository.CatRepository;
+import com.meowpay.service.model.CatName;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -34,7 +35,7 @@ public class CatService {
 
     @Transactional
     public CatResponse createCat(String requestedName) {
-        String name = requestedName.strip();
+        String name = CatName.of(requestedName).value();
         if (catRepository.existsByName(name)) {
             throw nameTaken(name);
         }

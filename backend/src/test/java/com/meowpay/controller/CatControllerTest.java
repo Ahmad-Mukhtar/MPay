@@ -67,6 +67,38 @@ class CatControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "\\u3000",            // ideographic space: not blank to @NotBlank, empty after strip()
+            "Lu\\u200Bna",        // zero-width space: invisible look-alike of an existing name
+            "Bell\\u0007Cat",     // control character
+            "-Dash",              // must start with a letter or digit
+            "Cat<script>"})
+    void rejectsNamesThatAreEmptyInvisibleOrUnusualAfterNormalizing(String jsonEscapedName) throws Exception {
+        postCat("{\"name\":\"" + jsonEscapedName + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_CAT_NAME"));
+
+        assertThat(countRows("cats")).isEqualTo(5);
+    }
+
+    @Test
+    void normalizesFullWidthLookAlikeBeforeCheckingUniqueness() throws Exception {
+        postCat("{\"name\":\"\\uFF2C\\uFF55\\uFF4E\\uFF41\"}") // "Ｌｕｎａ"
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CAT_NAME_TAKEN"));
+    }
+
+    @Test
+    void collapsesInnerWhitespaceAndKeepsAccents() throws Exception {
+        postCat("{\"name\":\"Sir   Zoë  O'Malley-Jr.\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Sir Zoë O'Malley-Jr."));
+        postCat("{\"name\":\"Tab\\tCat\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Tab Cat"));
+    }
+
     @Test
     void ignoresClientSuppliedBalance() throws Exception {
         postCat("{\"name\":\"Rich Cat\",\"balance\":1000000}")
