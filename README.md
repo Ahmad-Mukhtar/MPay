@@ -1,13 +1,14 @@
 # MeowPay: send treats
 
-One thin, end-to-end slice of a (fictional) cat wallet: **one cat sends treats to another**.
-A real Spring Boot service with PostgreSQL behind a small React UI. Treats are the currency
+A small, end-to-end slice of a (fictional) cat wallet: **cats send treats to each other**.
+A real Spring Boot service on MySQL behind a small React UI. Treats are the currency
 and are indivisible.
 
 What you can do in the UI:
-- choose the cat you are sending as and see its balance,
-- pick a recipient and an amount and send,
-- see success or a clear error, and the cat's recent activity, refreshed after every send.
+- **add a cat** (it starts with 0 treats) and **add treats** to its jar,
+- choose a cat, see its balance, and **send treats** to another cat,
+- see success or a clear error, and the cat's activity (top-ups, sent, received, declined),
+- **remove a cat** once its jar is empty (with a confirm step).
 
 ## Architecture
 
@@ -15,23 +16,29 @@ What you can do in the UI:
  Browser ──► React + TS (Vite)            frontend/
                │  same origin: /api is proxied (Vite in dev, nginx in Docker)
                ▼
-            Spring Boot 3.5 (Java 21)      backend/
-              controller → service → repository
-              TransferService ─► TransferProcessor (@Transactional)
-                                   ├─ lock cats (SELECT … FOR UPDATE, by id order)
-                                   ├─ update balances
-                                   ├─ insert transfer (idempotency key UNIQUE)
-                                   └─ insert ledger entries (debit + credit)
+            Spring Boot 3.5 (Java 21)      backend/  com.meowpay.*
+              controller   HTTP only: map DTOs, headers, status codes
+              service      business rules and transactions
+                TransferService ─► TransferProcessor (@Transactional)
+                                     ├─ lock both cats (SELECT … FOR UPDATE, by id order)
+                                     ├─ update balances
+                                     ├─ insert transfer (idempotency key UNIQUE)
+                                     └─ insert ledger entries (debit + credit)
+                TopUpService ─► TopUpProcessor (@Transactional): lock cat, credit, top_up + ledger
+                CatService: create, soft delete (locks the cat), list
+                ActivityService: merges transfers and top-ups for one cat
+              repository   Spring Data JPA; read-model records in repository/projection
+              entity       JPA entities, never returned by controllers
+              dto          request/response records; mapper converts entity → dto
+              exception    ErrorCode, problem-details handler
                ▼
-            PostgreSQL 16 (Flyway migrations)
-              cats · transfers · ledger_entries
+            MySQL 8.4 / InnoDB (Flyway migrations V1–V4)
+              cats · transfers · top_ups · ledger_entries
 ```
-
-Backend packages are by feature: `cat`, `transfer`, `ledger`, `common` (errors, config).
 
 ## Run it from a clean clone
 
-**Prerequisites:** Docker with Compose v2. Ports 5173, 8080 and 5432 must be free.
+**Prerequisites:** Docker with Compose v2. Ports 5173, 8080 and 3306 must be free.
 
 ```bash
 git clone <this repo> meowpay && cd meowpay
@@ -39,17 +46,20 @@ docker compose up --build
 ```
 
 Open **http://localhost:5173**. Five cats are seeded (Whiskers 500, Mittens 300, Luna 250,
-Oliver 100, Shadow 50). The first build downloads Maven and npm dependencies and takes a few
-minutes.
+Oliver 100, Shadow 50). Try the full flow: add a cat, add treats to it, send some to another
+cat, send the rest away, then remove it. The first build downloads Maven and npm dependencies
+and takes a few minutes.
 
 Stop with `Ctrl+C`; `docker compose down -v` also deletes the database volume (resets the data).
+If you ran an earlier version of this repo, run `docker compose down -v` once first: the
+migrations changed before release, and Flyway refuses a database built from the old ones.
 
 ### Run for development (hot reload)
 
 Extra prerequisites: JDK 21 and Node 20+.
 
 ```bash
-docker compose up -d db                       # Postgres only
+docker compose up -d db                       # MySQL only
 cd backend && ./mvnw spring-boot:run          # API on :8080 (Windows cmd: mvnw.cmd)
 cd frontend && npm ci && npm run dev          # UI on :5173, proxies /api to :8080
 ```
@@ -59,7 +69,7 @@ If you started the full stack before, stop its backend and frontend first (`dock
 ### Run the tests
 
 ```bash
-cd backend && ./mvnw verify          # needs Docker running: tests use a real Postgres via Testcontainers
+cd backend && ./mvnw verify          # needs Docker running: tests use a real MySQL via Testcontainers
 cd frontend && npm ci && npm test    # Vitest + Testing Library
 cd frontend && npm run build         # type-check + production build
 ```
@@ -71,17 +81,23 @@ stable `code` field. Clients switch on `code`, never on the text.
 
 | Method & path | Success | Notes |
 |---|---|---|
-| `GET /api/cats` | 200 `[{id, name, balance}]` | Sorted by name |
-| `GET /api/cats/{id}/transfers?limit=20` | 200 history, newest first | Sent and received, including declined; `limit` 1–100 |
-| `POST /api/transfers` + `Idempotency-Key` header | 201 transfer | 422 `INSUFFICIENT_FUNDS` if declined; replays carry `Idempotent-Replayed: true` |
+| `GET /api/cats` | 200 `[{id, name, balance}]` | Sorted by name; removed cats are not listed |
+| `POST /api/cats` `{name}` | 201 `{id, name, balance: 0}` | Name is normalized (see below); 409 `CAT_NAME_TAKEN` |
+| `DELETE /api/cats/{id}` | 204 | Soft delete; 409 `CAT_HAS_BALANCE` unless the balance is 0 |
+| `POST /api/cats/{id}/top-ups` `{amount}` + `Idempotency-Key` | 201 `{id, catId, amount, createdAt}` | `amount` 1–1,000,000; replays carry `Idempotent-Replayed: true` |
+| `POST /api/transfers` `{fromCatId, toCatId, amount}` + `Idempotency-Key` | 201 transfer | 422 `INSUFFICIENT_FUNDS` if declined; replays carry `Idempotent-Replayed: true` |
+| `GET /api/cats/{id}/activity?limit=20` | 200 items, newest first | `type` `TRANSFER` or `TOP_UP`, with cat names; includes declined transfers; `limit` 1–100 |
 
 | `code` | HTTP | When |
 |---|---|---|
-| `VALIDATION_FAILED` | 400 | Missing field, amount ≤ 0, bad `limit`. Includes `errors[{field, message}]` |
+| `VALIDATION_FAILED` | 400 | Missing field, amount ≤ 0 or over the top-up cap, bad `limit`. Includes `errors[{field, message}]` |
 | `MALFORMED_REQUEST` | 400 | Not JSON, or a non-integer amount such as `1.5` or `"100"` |
 | `INVALID_IDEMPOTENCY_KEY` | 400 | Header missing, blank, over 64 chars or non-printable |
-| `CAT_NOT_FOUND` | 404 | Unknown sender, recipient or cat |
+| `INVALID_CAT_NAME` | 400 | Empty after normalizing, over 50 characters, or characters outside the allowlist |
+| `CAT_NOT_FOUND` | 404 | Unknown or removed cat (as sender, recipient, top-up target or in a URL) |
 | `IDEMPOTENCY_CONFLICT` | 409 | Key already used with a different payload |
+| `CAT_NAME_TAKEN` | 409 | Name already used, case-insensitively, including by a removed cat |
+| `CAT_HAS_BALANCE` | 409 | Removing a cat that still has treats |
 | `SELF_TRANSFER` | 422 | Sender equals recipient |
 | `INSUFFICIENT_FUNDS` | 422 | Balance too low. The decline is recorded; body includes `transferId` |
 
@@ -89,6 +105,13 @@ Examples (bash; on Windows PowerShell use `curl.exe`):
 
 ```bash
 curl http://localhost:8080/api/cats
+
+curl -X POST http://localhost:8080/api/cats -H 'Content-Type: application/json' -d '{"name":"Pumpkin"}'
+# → 201 {"id":6,"name":"Pumpkin","balance":0}
+
+curl -X POST http://localhost:8080/api/cats/6/top-ups \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: pumpkin-topup-1' -d '{"amount":100}'
+# → 201 {"id":"…","catId":6,"amount":100,"createdAt":"…"}; same command again adds nothing
 
 curl -i -X POST http://localhost:8080/api/transfers \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: 4b1f0c2e-demo-1' \
@@ -102,7 +125,7 @@ curl -X POST http://localhost:8080/api/transfers \
   -d '{"fromCatId":5,"toCatId":1,"amount":9999}'
 # → 422 {"title":"Insufficient funds","code":"INSUFFICIENT_FUNDS","transferId":"…",…}
 
-curl "http://localhost:8080/api/cats/1/transfers?limit=5"
+curl "http://localhost:8080/api/cats/6/activity?limit=5"
 ```
 
 ## Decisions and trade-offs
@@ -127,7 +150,14 @@ Alternatives considered:
 
 Pessimistic locks are the boring, obviously correct choice at this scale. The cost is that
 transfers touching the same cat are serialized. A `CHECK (balance >= 0)` in the schema is
-there as a backstop.
+there as a backstop. Top-ups and deletes take the same row lock, so all money changes to one
+cat are serialized.
+
+On InnoDB the explicit locks matter even more than on Postgres: inserting a ledger row takes a
+*shared* lock on the parent `cats` row (foreign-key check). Without the up-front exclusive
+lock, two transfers upgrade shared locks and InnoDB kills one with a deadlock (we saw exactly
+this in the mutation check, see AI_WORKFLOW.md). Isolation is set to READ COMMITTED for the
+pool so plain reads never take InnoDB gap locks.
 
 **Idempotency.**
 - **How it works:** the client sends an `Idempotency-Key`. The `transfers` row stores the key
@@ -143,7 +173,14 @@ there as a backstop.
   up, which would surprise the client.
 - **Validation errors are not stored:** 400/404/self-transfer never touch money, so the key
   is not used up and the client can fix the request and resend it.
+- **Keys are compared case-sensitively.** MySQL's default collation is case-insensitive, which
+  would make `Key-ABC` and `key-abc` the same key and hand one client another client's
+  result. The key and hash columns use `ascii_bin`; a test covers it.
+- **Top-ups use the same design** (`top_ups` table as the store, same replay/conflict rules,
+  same race recovery, shared in `IdempotencyRaceRecovery`). The cat id from the URL is part of
+  the payload hash, so reusing a key for another cat is a conflict.
 - **Frontend:**
+  - Transfers and top-ups go through one hook, `useIdempotentSubmit`.
   - Each submit attempt gets a new UUID key, and submit is disabled while a request is in
     flight, so a double-click cannot double-send.
   - If the outcome is **unknown** (network failure or 5xx), the form keeps the key, and
@@ -151,19 +188,50 @@ there as a backstop.
     (2xx/4xx) or any edit to the form clears it.
 
 **Ledger.**
-- **Two tables:** `transfers` is the business and audit record (who, whom, amount, status,
-  key, time). `ledger_entries` is double-entry: −amount for the sender and +amount for the
-  recipient per completed transfer, plus an `OPENING` entry per seeded balance.
+- **Records and ledger:** `transfers` and `top_ups` are the business and audit records.
+  `ledger_entries` is double-entry for transfers: −amount for the sender and +amount for the
+  recipient per completed transfer. A top-up writes one `TOP_UP` entry; each seeded balance
+  has an `OPENING` entry. A CHECK constraint ties each entry type to exactly the reference it
+  needs (transfer, top-up, or none).
 - **The invariant:** for every cat, `balance = SUM(ledger_entries.amount)`. Reconciliation is
   therefore a single query, and the concurrency tests assert it.
 - **Why keep `cats.balance` at all:** it is a cached running balance, so the hot path locks
   one row instead of summing history.
-- **Append-only:** both tables are append-only in code (entities are Hibernate `@Immutable`,
+- **Append-only:** money tables are append-only in code (entities are Hibernate `@Immutable`,
   and there are no update or delete paths). CHECK constraints enforce the shape of each row.
+- **Top-ups have no counter-entry.** In a real system the treats would come from a funding or
+  payment-provider account, and that account would be the other side of the entry. Here they
+  are new money, so conservation is checked as "total after = total before + top-ups".
 
-**Postgres everywhere, including tests (no H2).** The behaviour under test is Postgres row
-locking, unique-violation handling and CHECK constraints; H2 emulates those differently.
-Testcontainers runs the same `postgres:16-alpine` as Compose.
+**Removing a cat is a soft delete, allowed only with an empty jar.** `deleted_at` is set and the
+row stays, so the ledger, transfers and other cats' activity keep pointing at a real cat and
+reconciliation still covers it. Refusing non-zero balances means no treats are ever stranded
+(a CHECK `deleted_at IS NULL OR balance = 0` backs this up). The delete locks the cat row
+like a transfer does: a transfer to that cat either commits first (and the delete is refused)
+or waits and then finds the cat gone. A deterministic test holds a top-up open and checks the
+delete waits for it. Removed names stay reserved, because MySQL has no partial unique index;
+that is the simple, safe choice for an audit trail.
+
+**Cat names are normalized before they are checked.** NFKC (so a full-width `Ｌｕｎａ` is `Luna`),
+trim, collapse inner whitespace, then a length check and an allowlist (letters, marks, digits,
+space, `'`, `-`, `.`, starting with a letter or digit). Validating the raw input and storing a
+normalized one would let invisible or look-alike names through. Uniqueness is case-insensitive
+(MySQL's default collation), so `luna` cannot impersonate `Luna`.
+
+**Activity merges two sources.** The feed reads the newest `limit` transfers and the newest
+`limit` top-ups and merges them in memory. That is exact: the newest N overall are always among
+the newest N of each kind.
+
+**MySQL everywhere, including tests (no H2).** The behaviour under test is InnoDB row
+locking, duplicate-key handling, collations and CHECK constraints; H2 emulates those
+differently. Testcontainers runs the same `mysql:8.4` as Compose. The test container keeps
+its data directory on tmpfs: on Docker Desktop, fsync stalls of several seconds made
+single inserts slow enough to hit lock-wait timeouts. tmpfs removes disk latency only, not
+any locking behaviour. (The project started on PostgreSQL 16 and moved to MySQL on request.)
+
+**Layered packages.** `controller`, `service` (+ `service/model` for commands, outcomes and
+value objects), `repository` (+ `projection`), `entity`, `dto/request`, `dto/response`,
+`mapper`, `exception`, `config`, `util`. Controllers only see DTOs; entities stay in services.
 
 **Logging.** Spring Boot's structured ECS JSON logs. Each transfer outcome is logged once,
 *after* commit, with ids, amount, status and the replay flag. Request bodies and idempotency
@@ -180,15 +248,17 @@ The brief asks for one slice done carefully. Each of these is real work that wou
 
 - **Authentication and authorization.** The UI lets you "send as" any cat. In production the
   sender would come from the authenticated principal, never from the request body.
-- **Top-ups and payment-provider integration.** Balances are seeded through `OPENING` ledger
-  entries instead.
+- **Payment-provider integration for top-ups.** "Add treats" just credits the cat; there is
+  no card, funding account or settlement.
+- **Restoring removed cats, renaming cats.**
 - **Multi-currency and fees.** There is one indivisible unit and no fee ledger accounts.
 - **Rate limiting.**
-- **Pagination beyond a simple `limit`.** History returns the newest 1–100 transfers.
-- **Websockets and live push.** The UI refreshes after each send.
+- **Pagination beyond a simple `limit`.** Activity returns the newest 1–100 items.
+- **Websockets and live push.** The UI refreshes after each action.
 - **Mobile app, Kubernetes, CI pipelines.**
-- **A browser E2E suite.** The UI was exercised manually in a browser against the real
-  backend; automated coverage is component tests plus backend integration tests.
+- **A browser E2E suite.** The UI was exercised in a browser against the real backend
+  (create cat → add treats → send → remove); automated coverage is component tests plus
+  backend integration tests.
 
 ## What I'd do next
 
@@ -196,11 +266,12 @@ The brief asks for one slice done carefully. Each of these is real work that wou
    client with an expiry window.
 2. Database-enforced append-only ledger: `REVOKE UPDATE, DELETE` for the app role, or a
    trigger.
-3. `lock_timeout` / statement timeouts, and a clear 503 + retry contract if a lock wait is
+3. A shorter `innodb_lock_wait_timeout` and a clear 503 + retry contract if a lock wait is
    too long.
 4. A scheduled reconciliation job that alerts if any `balance ≠ SUM(ledger)`.
-5. Top-ups as a second money-in flow, posting `CREDIT` entries against a funding account.
-6. Cursor pagination for history, metrics (transfer rate, declines, lock wait time) and an
+5. Top-ups backed by a funding account (the other side of each `TOP_UP` entry) and a real
+   payment provider, with per-cat and per-day limits.
+6. Cursor pagination for activity, metrics (transfer rate, declines, lock wait time) and an
    outbox for downstream events.
 7. A Playwright E2E test of the send flow, and a basic CI workflow running both test suites.
 

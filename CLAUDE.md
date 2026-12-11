@@ -3,13 +3,14 @@
 Conventions and commands for AI agents (and humans) working in this repo.
 
 ## Scope guard
-One thin vertical slice: a cat sends treats to another cat. Anything else goes into the
-README under "What I'd do next" — do not build it "just in case".
+A small vertical slice: create and remove cats, add treats, send treats between cats, see
+activity. Anything else goes into the README under "What I'd do next" — do not build it
+"just in case".
 
 ## Layout
-- `backend/` — Java 21, Spring Boot 3.5, Maven wrapper, Flyway, PostgreSQL. Package-by-feature under `com.meowpay` (`cat`, `transfer`, `ledger`, `common`).
+- `backend/` — Java 21, Spring Boot 3.5, Maven wrapper, Flyway, MySQL 8.4. Package-by-layer under `com.meowpay`: `controller`, `service` (+ `service/model`), `repository` (+ `projection`), `entity`, `dto/request`, `dto/response`, `mapper`, `exception`, `config`, `util`.
 - `frontend/` — React + TypeScript (Vite), Vitest + Testing Library.
-- `docker-compose.yml` — Postgres + backend + frontend.
+- `docker-compose.yml` — MySQL + backend + frontend.
 
 ## Commands
 | What | Command (run from repo root unless noted) |
@@ -23,11 +24,14 @@ README under "What I'd do next" — do not build it "just in case".
 
 ## Rules
 - Money is `long` minor units ("treats"). Never `double`/`float`/`BigDecimal` for treats.
-- Every transfer is one `@Transactional` unit; cat rows are locked with `SELECT ... FOR UPDATE` in ascending id order.
-- `transfers` and `ledger_entries` are append-only: no update/delete code paths.
+- Every money change (transfer, top-up, delete) is one `@Transactional` unit; cat rows are locked with `SELECT ... FOR UPDATE`, in ascending id order when there are two.
+- `transfers`, `top_ups` and `ledger_entries` are append-only: no update/delete code paths. Cats are soft-deleted, and only with a zero balance.
+- Invariant: for every cat, `balance = SUM(ledger_entries.amount)`. Tests reconcile it.
+- Idempotency-key columns use `ascii_bin`; MySQL's default collation is case-insensitive.
+- Migrations are append-only once released: add a new `V<n>__*.sql`, never edit an old one.
 - Controllers stay thin: map DTOs, delegate to services. Entities never leave the service layer.
 - Errors go through the global `@RestControllerAdvice` as `ProblemDetail` with a stable `code`.
 - Constructor injection only. No dead code, TODOs or commented-out code.
 - Comments explain *why*, not *what*.
 - Commits: small, conventional (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), never squashed.
-- Never claim something works without running the build/tests.
+- Never claim something works without running the build/tests. Gate commits on the real exit code (`&&`), never on output piped through `grep`.
