@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, NETWORK_ERROR, sendTransfer } from './client'
+import { ApiError, deleteCat, getActivity, NETWORK_ERROR, sendTransfer, topUp } from './client'
 
 function mockFetch(impl: () => Promise<Response>) {
   const fetchMock = vi.fn(impl)
@@ -51,5 +51,48 @@ describe('sendTransfer', () => {
     const error = await sendTransfer(body, 'k').catch((e: unknown) => e)
 
     expect(error).toMatchObject({ status: 502, code: undefined, outcomeUnknown: true })
+  })
+})
+
+describe('topUp', () => {
+  it('posts the amount to the cat with the idempotency key', async () => {
+    const fetchMock = mockFetch(async () => Response.json({ id: 'u1', catId: 3, amount: 50 }, { status: 201 }))
+
+    await topUp(3, 50, 'top-key')
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/cats/3/top-ups')
+    expect(init.body).toBe('{"amount":50}')
+    expect((init.headers as Record<string, string>)['Idempotency-Key']).toBe('top-key')
+  })
+})
+
+describe('deleteCat', () => {
+  it('resolves on 204 No Content without parsing a body', async () => {
+    const fetchMock = mockFetch(async () => new Response(null, { status: 204 }))
+
+    await expect(deleteCat(7)).resolves.toBeUndefined()
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/cats/7')
+    expect(init.method).toBe('DELETE')
+  })
+
+  it('surfaces CAT_HAS_BALANCE as a definite (known) outcome', async () => {
+    mockFetch(async () => Response.json({ status: 409, code: 'CAT_HAS_BALANCE' }, { status: 409 }))
+
+    const error = await deleteCat(7).catch((e: unknown) => e)
+
+    expect(error).toMatchObject({ status: 409, code: 'CAT_HAS_BALANCE', outcomeUnknown: false })
+  })
+})
+
+describe('getActivity', () => {
+  it('asks for the activity feed with a limit', async () => {
+    const fetchMock = mockFetch(async () => Response.json([]))
+
+    await getActivity(4, 20)
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/cats/4/activity?limit=20')
   })
 })

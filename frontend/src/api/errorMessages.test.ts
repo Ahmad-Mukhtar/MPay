@@ -9,6 +9,9 @@ describe('friendlyMessage', () => {
     ['CAT_NOT_FOUND', /couldn't find that cat/i],
     ['IDEMPOTENCY_CONFLICT', /clashed/i],
     ['VALIDATION_FAILED', /whole number/i],
+    ['CAT_NAME_TAKEN', /already exists/i],
+    ['CAT_HAS_BALANCE', /still has treats/i],
+    ['INVALID_CAT_NAME', /letters, numbers/i],
     [NETWORK_ERROR, /can't reach meowpay/i],
   ] as const)('maps %s to a friendly sentence', (code, expected) => {
     expect(friendlyMessage(new ApiError(400, code, 'raw server text'))).toMatch(expected)
