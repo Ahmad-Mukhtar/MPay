@@ -93,6 +93,7 @@ describe('getActivity', () => {
 
     await getActivity(4, 20)
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/cats/4/activity?limit=20')
+    const [url] = fetchMock.mock.calls[0] as unknown as [string]
+    expect(url).toBe('/api/cats/4/activity?limit=20')
   })
 })
