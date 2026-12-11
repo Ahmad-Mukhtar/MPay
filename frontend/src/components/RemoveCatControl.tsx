@@ -90,7 +90,7 @@ export function RemoveCatControl({
   const working = step.kind === 'working'
   const hasTreats = cat.balance > 0
   return (
-    <div className="remove-cat is-confirming" role="group" aria-label={`Remove ${cat.name}`}>
+    <div className="remove-cat is-confirming" role="group" aria-label={`Confirm removing ${cat.name}`}>
       <p>
         {hasTreats
           ? `${cat.name} still has ${formatTreats(cat.balance)}. Take them out or send them to another cat first.`
