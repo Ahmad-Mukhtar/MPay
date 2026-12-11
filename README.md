@@ -5,10 +5,12 @@ A real Spring Boot service on MySQL behind a small React UI. Treats are the curr
 and are indivisible.
 
 What you can do in the UI:
-- **add a cat** (it starts with 0 treats) and **add treats** to its jar,
-- choose a cat, see its balance, and **send treats** to another cat,
-- see success or a clear error, and the cat's activity (top-ups, sent, received, declined),
-- **remove a cat** once its jar is empty (with a confirm step).
+- **add a cat** (it starts with 0 treats); every cat is listed as a collar tag with its balance,
+- for the selected cat: **send treats** to another cat, **add treats**, or **take treats out**,
+- see success or a clear error, and the cat's activity (added, taken out, sent, received,
+  declined),
+- **remove a cat**: if its jar is not empty, the confirm step offers to take all treats out
+  first, then removes it.
 
 ## Architecture
 
@@ -25,15 +27,17 @@ What you can do in the UI:
                                      ├─ insert transfer (idempotency key UNIQUE)
                                      └─ insert ledger entries (debit + credit)
                 TopUpService ─► TopUpProcessor (@Transactional): lock cat, credit, top_up + ledger
-                CatService: create, soft delete (locks the cat), list
+                WithdrawalService ─► WithdrawalProcessor (@Transactional): lock cat, check, debit
+                                     or decline, withdrawal + ledger
+                CatService: create, get, list, soft delete (locks the cat)
                 ActivityService: merges transfers and top-ups for one cat
               repository   Spring Data JPA; read-model records in repository/projection
               entity       JPA entities, never returned by controllers
               dto          request/response records; mapper converts entity → dto
               exception    ErrorCode, problem-details handler
                ▼
-            MySQL 8.4 / InnoDB (Flyway migrations V1–V4)
-              cats · transfers · top_ups · ledger_entries
+            MySQL 8.4 / InnoDB (Flyway migrations V1–V5)
+              cats · transfers · top_ups · withdrawals · ledger_entries
 ```
 
 ## Run it from a clean clone
@@ -47,7 +51,10 @@ docker compose up --build
 
 Open **http://localhost:5173**. Five cats are seeded (Whiskers 500, Mittens 300, Luna 250,
 Oliver 100, Shadow 50). Try the full flow: add a cat, add treats to it, send some to another
-cat, send the rest away, then remove it. The first build downloads Maven and npm dependencies
+cat, take some out, then remove it.
+
+The API is documented at **http://localhost:8080/swagger-ui.html** (OpenAPI JSON at
+`/v3/api-docs`), where every endpoint can be tried out. The first build downloads Maven and npm dependencies
 and takes a few minutes.
 
 Stop with `Ctrl+C`; `docker compose down -v` also deletes the database volume (resets the data).
@@ -82,11 +89,13 @@ stable `code` field. Clients switch on `code`, never on the text.
 | Method & path | Success | Notes |
 |---|---|---|
 | `GET /api/cats` | 200 `[{id, name, balance}]` | Sorted by name; removed cats are not listed |
+| `GET /api/cats/{id}` | 200 `{id, name, balance}` | 404 `CAT_NOT_FOUND` for unknown or removed cats |
 | `POST /api/cats` `{name}` | 201 `{id, name, balance: 0}` | Name is normalized (see below); 409 `CAT_NAME_TAKEN` |
 | `DELETE /api/cats/{id}` | 204 | Soft delete; 409 `CAT_HAS_BALANCE` unless the balance is 0 |
-| `POST /api/cats/{id}/top-ups` `{amount}` + `Idempotency-Key` | 201 `{id, catId, amount, createdAt}` | `amount` 1–1,000,000; replays carry `Idempotent-Replayed: true` |
+| `POST /api/cats/{id}/top-ups` `{amount}` + `Idempotency-Key` | 201 `{id, catId, amount, createdAt}` | Add treats. `amount` 1–1,000,000; replays carry `Idempotent-Replayed: true` |
+| `POST /api/cats/{id}/withdrawals` `{amount}` + `Idempotency-Key` | 201 `{id, catId, amount, status, createdAt}` | Take treats out. 422 `INSUFFICIENT_FUNDS` if the jar holds less (recorded, body has `withdrawalId`); replays as above |
 | `POST /api/transfers` `{fromCatId, toCatId, amount}` + `Idempotency-Key` | 201 transfer | 422 `INSUFFICIENT_FUNDS` if declined; replays carry `Idempotent-Replayed: true` |
-| `GET /api/cats/{id}/activity?limit=20` | 200 items, newest first | `type` `TRANSFER` or `TOP_UP`, with cat names; includes declined transfers; `limit` 1–100 |
+| `GET /api/cats/{id}/activity?limit=20` | 200 items, newest first | `type` `TRANSFER`, `TOP_UP` or `WITHDRAWAL`, with cat names; includes declines; `limit` 1–100 |
 
 | `code` | HTTP | When |
 |---|---|---|
@@ -94,12 +103,12 @@ stable `code` field. Clients switch on `code`, never on the text.
 | `MALFORMED_REQUEST` | 400 | Not JSON, or a non-integer amount such as `1.5` or `"100"` |
 | `INVALID_IDEMPOTENCY_KEY` | 400 | Header missing, blank, over 64 chars or non-printable |
 | `INVALID_CAT_NAME` | 400 | Empty after normalizing, over 50 characters, or characters outside the allowlist |
-| `CAT_NOT_FOUND` | 404 | Unknown or removed cat (as sender, recipient, top-up target or in a URL) |
+| `CAT_NOT_FOUND` | 404 | Unknown or removed cat (as sender, recipient, or in a URL) |
 | `IDEMPOTENCY_CONFLICT` | 409 | Key already used with a different payload |
 | `CAT_NAME_TAKEN` | 409 | Name already used, case-insensitively, including by a removed cat |
 | `CAT_HAS_BALANCE` | 409 | Removing a cat that still has treats |
 | `SELF_TRANSFER` | 422 | Sender equals recipient |
-| `INSUFFICIENT_FUNDS` | 422 | Balance too low. The decline is recorded; body includes `transferId` |
+| `INSUFFICIENT_FUNDS` | 422 | Balance too low for a transfer or withdrawal. The decline is recorded; body includes `transferId` or `withdrawalId` |
 
 Examples (bash; on Windows PowerShell use `curl.exe`):
 
@@ -112,6 +121,13 @@ curl -X POST http://localhost:8080/api/cats -H 'Content-Type: application/json' 
 curl -X POST http://localhost:8080/api/cats/6/top-ups \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: pumpkin-topup-1' -d '{"amount":100}'
 # → 201 {"id":"…","catId":6,"amount":100,"createdAt":"…"}; same command again adds nothing
+
+curl -X POST http://localhost:8080/api/cats/6/withdrawals \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: pumpkin-out-1' -d '{"amount":30}'
+# → 201 {"id":"…","catId":6,"amount":30,"status":"COMPLETED","createdAt":"…"}
+
+curl -X DELETE http://localhost:8080/api/cats/6
+# → 409 CAT_HAS_BALANCE while treats are left; 204 once the jar is empty
 
 curl -i -X POST http://localhost:8080/api/transfers \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: 4b1f0c2e-demo-1' \
@@ -176,11 +192,18 @@ pool so plain reads never take InnoDB gap locks.
 - **Keys are compared case-sensitively.** MySQL's default collation is case-insensitive, which
   would make `Key-ABC` and `key-abc` the same key and hand one client another client's
   result. The key and hash columns use `ascii_bin`; a test covers it.
-- **Top-ups use the same design** (`top_ups` table as the store, same replay/conflict rules,
-  same race recovery, shared in `IdempotencyRaceRecovery`). The cat id from the URL is part of
-  the payload hash, so reusing a key for another cat is a conflict.
+- **Top-ups and withdrawals use the same design** (their own table as the store, same
+  replay/conflict rules, same race recovery, shared in `IdempotencyRaceRecovery`). The cat id
+  from the URL is part of the payload hash, so reusing a key for another cat is a conflict.
+  Keys are scoped per operation: the same key on a top-up and on a withdrawal are two
+  different requests.
+- **Withdrawals record declines, like transfers.** Taking out more than the jar holds is
+  stored as `DECLINED` and answered 422, so retrying that key later, after a top-up, still says
+  "declined" instead of silently succeeding.
 - **Frontend:**
-  - Transfers and top-ups go through one hook, `useIdempotentSubmit`.
+  - Transfers, top-ups and withdrawals (including "take out all" in the remove flow) go
+    through one hook, `useIdempotentSubmit`. The Send/Add/Take out tab panels stay mounted
+    when hidden, so switching tabs never drops a key whose outcome is still unknown.
   - Each submit attempt gets a new UUID key, and submit is disabled while a request is in
     flight, so a double-click cannot double-send.
   - If the outcome is **unknown** (network failure or 5xx), the form keeps the key, and
@@ -188,22 +211,25 @@ pool so plain reads never take InnoDB gap locks.
     (2xx/4xx) or any edit to the form clears it.
 
 **Ledger.**
-- **Records and ledger:** `transfers` and `top_ups` are the business and audit records.
-  `ledger_entries` is double-entry for transfers: −amount for the sender and +amount for the
-  recipient per completed transfer. A top-up writes one `TOP_UP` entry; each seeded balance
-  has an `OPENING` entry. A CHECK constraint ties each entry type to exactly the reference it
-  needs (transfer, top-up, or none).
+- **Records and ledger:** `transfers`, `top_ups` and `withdrawals` are the business and audit
+  records. `ledger_entries` is double-entry for transfers: −amount for the sender and +amount
+  for the recipient per completed transfer. A top-up writes one `TOP_UP` entry, a completed
+  withdrawal one negative `WITHDRAWAL` entry; each seeded balance has an `OPENING` entry. A
+  CHECK constraint ties each entry type to exactly the reference it needs.
 - **The invariant:** for every cat, `balance = SUM(ledger_entries.amount)`. Reconciliation is
   therefore a single query, and the concurrency tests assert it.
 - **Why keep `cats.balance` at all:** it is a cached running balance, so the hot path locks
   one row instead of summing history.
 - **Append-only:** money tables are append-only in code (entities are Hibernate `@Immutable`,
   and there are no update or delete paths). CHECK constraints enforce the shape of each row.
-- **Top-ups have no counter-entry.** In a real system the treats would come from a funding or
-  payment-provider account, and that account would be the other side of the entry. Here they
-  are new money, so conservation is checked as "total after = total before + top-ups".
+- **Top-ups and withdrawals have no counter-entry.** In a real system the treats would come
+  from (or go to) a funding or payment-provider account, and that account would be the other
+  side of the entry. Here they enter and leave the system, so conservation is checked as
+  "total after = total before + top-ups − withdrawals".
 
-**Removing a cat is a soft delete, allowed only with an empty jar.** `deleted_at` is set and the
+**Removing a cat is a soft delete, allowed only with an empty jar.** The server never
+destroys treats as a side effect of a delete; the UI makes the two steps explicit instead
+("Take out all N treats", then "Remove"). `deleted_at` is set and the
 row stays, so the ledger, transfers and other cats' activity keep pointing at a real cat and
 reconciliation still covers it. Refusing non-zero balances means no treats are ever stranded
 (a CHECK `deleted_at IS NULL OR balance = 0` backs this up). The delete locks the cat row
@@ -218,9 +244,9 @@ space, `'`, `-`, `.`, starting with a letter or digit). Validating the raw input
 normalized one would let invisible or look-alike names through. Uniqueness is case-insensitive
 (MySQL's default collation), so `luna` cannot impersonate `Luna`.
 
-**Activity merges two sources.** The feed reads the newest `limit` transfers and the newest
-`limit` top-ups and merges them in memory. That is exact: the newest N overall are always among
-the newest N of each kind.
+**Activity merges three sources.** The feed reads the newest `limit` transfers, top-ups and
+withdrawals and merges them in memory. That is exact: the newest N overall are always among the
+newest N of each kind.
 
 **MySQL everywhere, including tests (no H2).** The behaviour under test is InnoDB row
 locking, duplicate-key handling, collations and CHECK constraints; H2 emulates those
@@ -248,8 +274,8 @@ The brief asks for one slice done carefully. Each of these is real work that wou
 
 - **Authentication and authorization.** The UI lets you "send as" any cat. In production the
   sender would come from the authenticated principal, never from the request body.
-- **Payment-provider integration for top-ups.** "Add treats" just credits the cat; there is
-  no card, funding account or settlement.
+- **Payment-provider integration for top-ups and withdrawals.** "Add treats" and "Take out"
+  just change the cat's balance; there is no card, funding account or settlement.
 - **Restoring removed cats, renaming cats.**
 - **Multi-currency and fees.** There is one indivisible unit and no fee ledger accounts.
 - **Rate limiting.**
@@ -269,8 +295,8 @@ The brief asks for one slice done carefully. Each of these is real work that wou
 3. A shorter `innodb_lock_wait_timeout` and a clear 503 + retry contract if a lock wait is
    too long.
 4. A scheduled reconciliation job that alerts if any `balance ≠ SUM(ledger)`.
-5. Top-ups backed by a funding account (the other side of each `TOP_UP` entry) and a real
-   payment provider, with per-cat and per-day limits.
+5. Top-ups and withdrawals backed by a funding account (the other side of each `TOP_UP` and
+   `WITHDRAWAL` entry) and a real payment provider, with per-cat and per-day limits.
 6. Cursor pagination for activity, metrics (transfer rate, declines, lock wait time) and an
    outbox for downstream events.
 7. A Playwright E2E test of the send flow, and a basic CI workflow running both test suites.

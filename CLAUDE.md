@@ -3,8 +3,8 @@
 Conventions and commands for AI agents (and humans) working in this repo.
 
 ## Scope guard
-A small vertical slice: create and remove cats, add treats, send treats between cats, see
-activity. Anything else goes into the README under "What I'd do next" — do not build it
+A small vertical slice: create and remove cats, add and take out treats, send treats between
+cats, see activity. Anything else goes into the README under "What I'd do next" — do not build it
 "just in case".
 
 ## Layout
@@ -21,11 +21,12 @@ activity. Anything else goes into the README under "What I'd do next" — do not
 | Run frontend dev server | `cd frontend && npm ci && npm run dev` |
 | Frontend tests / build | `cd frontend && npm test && npm run build` |
 | Whole app | `docker compose up --build` |
+| API docs (backend running) | http://localhost:8080/swagger-ui.html |
 
 ## Rules
 - Money is `long` minor units ("treats"). Never `double`/`float`/`BigDecimal` for treats.
-- Every money change (transfer, top-up, delete) is one `@Transactional` unit; cat rows are locked with `SELECT ... FOR UPDATE`, in ascending id order when there are two.
-- `transfers`, `top_ups` and `ledger_entries` are append-only: no update/delete code paths. Cats are soft-deleted, and only with a zero balance.
+- Every money change (transfer, top-up, withdrawal, delete) is one `@Transactional` unit; cat rows are locked with `SELECT ... FOR UPDATE`, in ascending id order when there are two.
+- `transfers`, `top_ups`, `withdrawals` and `ledger_entries` are append-only: no update/delete code paths. Cats are soft-deleted, and only with a zero balance.
 - Invariant: for every cat, `balance = SUM(ledger_entries.amount)`. Tests reconcile it.
 - Idempotency-key columns use `ascii_bin`; MySQL's default collation is case-insensitive.
 - Migrations are append-only once released: add a new `V<n>__*.sql`, never edit an old one.
