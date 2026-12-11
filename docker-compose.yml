@@ -16,5 +16,24 @@ services:
       timeout: 3s
       retries: 30
 
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/meowpay
+      DB_USERNAME: meowpay
+      DB_PASSWORD: meowpay
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
 volumes:
   db-data:
