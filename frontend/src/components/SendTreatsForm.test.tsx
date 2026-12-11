@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, NETWORK_ERROR } from '../api/client'
+import { ApiError, NETWORK_ERROR, type sendTransfer } from '../api/client'
 import type { Cat, Transfer } from '../api/types'
 import { SendTreatsForm } from './SendTreatsForm'
 
@@ -18,7 +18,9 @@ const completed: Transfer = {
   createdAt: '2026-01-01T00:00:00Z',
 }
 
-function setup(send: ReturnType<typeof vi.fn>) {
+type Send = typeof sendTransfer
+
+function setup(send: Send) {
   let keyCounter = 0
   const onSettled = vi.fn()
   render(
@@ -42,7 +44,7 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>, amount = '10')
 describe('SendTreatsForm', () => {
   it('sends once on double-click and disables the button while in flight', async () => {
     let resolve!: (t: Transfer) => void
-    const send = vi.fn(() => new Promise<Transfer>((r) => (resolve = r)))
+    const send = vi.fn<Send>(() => new Promise<Transfer>((r) => (resolve = r)))
     const { user, onSettled } = setup(send)
     await fillForm(user)
 
@@ -57,7 +59,7 @@ describe('SendTreatsForm', () => {
   })
 
   it('uses a fresh idempotency key for each new transfer', async () => {
-    const send = vi.fn(async () => completed)
+    const send = vi.fn<Send>(async () => completed)
     const { user } = setup(send)
 
     await fillForm(user)
@@ -70,7 +72,7 @@ describe('SendTreatsForm', () => {
 
   it('reuses the key when retrying after a network error, so the retry cannot double-send', async () => {
     const send = vi
-      .fn()
+      .fn<Send>()
       .mockRejectedValueOnce(new ApiError(null, NETWORK_ERROR, 'offline'))
       .mockResolvedValueOnce(completed)
     const { user, onSettled } = setup(send)
@@ -86,7 +88,7 @@ describe('SendTreatsForm', () => {
   })
 
   it('shows a friendly message for a declined transfer and refreshes history', async () => {
-    const send = vi.fn().mockRejectedValue(new ApiError(422, 'INSUFFICIENT_FUNDS', 'raw'))
+    const send = vi.fn<Send>().mockRejectedValue(new ApiError(422, 'INSUFFICIENT_FUNDS', 'raw'))
     const { user, onSettled } = setup(send)
     await fillForm(user, '999')
 
@@ -97,7 +99,7 @@ describe('SendTreatsForm', () => {
   })
 
   it('validates the amount locally without calling the API', async () => {
-    const send = vi.fn()
+    const send = vi.fn<Send>()
     const { user } = setup(send)
     await fillForm(user, '1.5')
 
