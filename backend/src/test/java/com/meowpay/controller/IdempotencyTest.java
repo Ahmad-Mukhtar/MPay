@@ -75,6 +75,18 @@ class IdempotencyTest extends IntegrationTest {
     }
 
     @Test
+    void keysDifferingOnlyInCaseAreDifferentKeys() throws Exception {
+        postTransfer("Key-ABC", whiskers, mittens, 10).andExpect(status().isCreated());
+
+        postTransfer("key-abc", whiskers, mittens, 10)
+                .andExpect(status().isCreated())
+                .andExpect(header().doesNotExist(ApiHeaders.IDEMPOTENT_REPLAYED));
+
+        assertThat(countRows("transfers")).isEqualTo(2);
+        assertThat(balanceOf(whiskers)).isEqualTo(480);
+    }
+
+    @Test
     void validationFailuresDoNotConsumeTheKey() throws Exception {
         postTransfer("fix-and-resend", whiskers, whiskers, 10).andExpect(status().isUnprocessableEntity());
 

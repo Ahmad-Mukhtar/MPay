@@ -3,6 +3,9 @@
 -- The CHECK constraints repeat the service-layer rules on purpose: if a bug ever slips past
 -- the application, the database still refuses to store an impossible state.
 -- UUIDs are CHAR(36) so ids stay readable in the mysql client and in logs.
+-- Idempotency keys and request hashes use a binary collation: MySQL's default collation is
+-- case-insensitive, which would make "Key-ABC" and "key-abc" the same key and replay one
+-- client's transfer to another.
 
 CREATE TABLE cats (
     id         BIGINT       NOT NULL AUTO_INCREMENT,
@@ -21,8 +24,8 @@ CREATE TABLE cats (
 -- with a different payload.
 CREATE TABLE transfers (
     id              CHAR(36)     NOT NULL,
-    idempotency_key VARCHAR(64)  NOT NULL,
-    request_hash    VARCHAR(64)  NOT NULL,
+    idempotency_key VARCHAR(64)  CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    request_hash    VARCHAR(64)  CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     from_cat_id     BIGINT       NOT NULL,
     to_cat_id       BIGINT       NOT NULL,
     amount          BIGINT       NOT NULL,
