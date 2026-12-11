@@ -1,7 +1,7 @@
 package com.meowpay.repository;
 
-import com.meowpay.dto.response.TransferHistoryItem;
 import com.meowpay.entity.Transfer;
+import com.meowpay.repository.projection.TransferActivityRow;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -17,7 +17,7 @@ public interface TransferRepository extends JpaRepository<Transfer, UUID> {
 
     /** Sent and received transfers, newest first; id breaks ties so the order is stable. */
     @Query("""
-            select new com.meowpay.dto.response.TransferHistoryItem(
+            select new com.meowpay.repository.projection.TransferActivityRow(
                 t.id, t.fromCatId, sender.name, t.toCatId, recipient.name,
                 t.amount, t.status, t.failureCode, t.createdAt)
             from Transfer t
@@ -26,5 +26,5 @@ public interface TransferRepository extends JpaRepository<Transfer, UUID> {
             where t.fromCatId = :catId or t.toCatId = :catId
             order by t.createdAt desc, t.id desc
             """)
-    List<TransferHistoryItem> findHistory(@Param("catId") long catId, Limit limit);
+    List<TransferActivityRow> findActivity(@Param("catId") long catId, Limit limit);
 }

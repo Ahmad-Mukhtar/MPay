@@ -70,7 +70,7 @@ class CatDeletionTest extends IntegrationTest {
         postTransfer("shadow-empties", shadow, whiskers, 50).andExpect(status().isCreated());
         mockMvc.perform(delete("/api/cats/{id}", shadow)).andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/cats/{id}/transfers", whiskers))
+        mockMvc.perform(get("/api/cats/{id}/activity", whiskers))
                 .andExpect(jsonPath("$[0].fromCatName").value("Shadow"))
                 .andExpect(jsonPath("$[0].amount").value(50));
     }

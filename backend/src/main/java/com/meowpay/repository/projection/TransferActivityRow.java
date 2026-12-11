@@ -1,14 +1,13 @@
-package com.meowpay.dto.response;
+package com.meowpay.repository.projection;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.meowpay.entity.TransferStatus;
 import com.meowpay.exception.ErrorCode;
 
 import java.time.Instant;
 import java.util.UUID;
 
-/** One line of a cat's history, with both cats' names so the UI needs no extra lookups. */
-public record TransferHistoryItem(
+/** A transfer joined with both cats' names (deleted cats included), read for the activity feed. */
+public record TransferActivityRow(
         UUID id,
         long fromCatId,
         String fromCatName,
@@ -16,6 +15,6 @@ public record TransferHistoryItem(
         String toCatName,
         long amount,
         TransferStatus status,
-        @JsonInclude(JsonInclude.Include.NON_NULL) ErrorCode failureCode,
+        ErrorCode failureCode,
         Instant createdAt) {
 }

@@ -1,19 +1,13 @@
 package com.meowpay.service;
 
-import com.meowpay.dto.response.TransferHistoryItem;
 import com.meowpay.dto.response.TransferResponse;
 import com.meowpay.exception.MeowPayException;
-import com.meowpay.repository.TransferRepository;
 import com.meowpay.service.model.IdempotencyKey;
 import com.meowpay.service.model.TransferCommand;
 import com.meowpay.service.model.TransferOutcome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 public class TransferService {
@@ -21,14 +15,9 @@ public class TransferService {
     private static final Logger log = LoggerFactory.getLogger(TransferService.class);
 
     private final TransferProcessor processor;
-    private final TransferRepository transferRepository;
-    private final CatService catService;
 
-    public TransferService(TransferProcessor processor, TransferRepository transferRepository,
-                           CatService catService) {
+    public TransferService(TransferProcessor processor) {
         this.processor = processor;
-        this.transferRepository = transferRepository;
-        this.catService = catService;
     }
 
     /**
@@ -56,12 +45,6 @@ public class TransferService {
         return IdempotencyRaceRecovery.run(
                 () -> processor.process(key, command),
                 () -> processor.findPrevious(key, command));
-    }
-
-    @Transactional(readOnly = true)
-    public List<TransferHistoryItem> history(long catId, int limit) {
-        catService.requireExists(catId);
-        return transferRepository.findHistory(catId, Limit.of(limit));
     }
 
     /** Ids and amounts only: enough to trace a transfer, nothing a log reader should not see. */
