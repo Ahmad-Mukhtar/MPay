@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: meowpay
+  datasource:
+    # Local defaults match docker-compose.yml; override via env vars in any other environment.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/meowpay}
+    username: ${DB_USERNAME:meowpay}
+    password: ${DB_PASSWORD:meowpay}
+  jpa:
+    # Flyway owns the schema; Hibernate only checks that entities match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-stacktrace: never
