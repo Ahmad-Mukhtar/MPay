@@ -17,6 +17,8 @@
 | Plan: scope, API contract, data model, transfer algorithm, repo layout, commit plan | AI proposed |
 | Four open design choices (store DECLINED transfers, double-entry ledger, Boot 3.5 + Maven, keep the brief out of git) | AI recommended, Ahmad approved all four |
 | Implementation, tests, commits | AI, one small commit at a time, running the build/tests before each backend commit after the first slip (see below) |
+| Phase 2 direction: switch to MySQL, add/remove cats, add treats, layered packages | Ahmad |
+| Phase 2 design calls (soft delete only when empty, idempotent top-ups, activity feed replacing `/transfers` history, package-by-layer) | AI decided and stated them up front |
 | Review of the code and the decisions | **(Ahmad)** |
 
 ## Where the AI was wrong or had to change course
@@ -51,6 +53,50 @@ These are real events from the session, in order:
    `Idempotent-Replayed` and found nothing via the Vite proxy; the proxy lowercases header
    names and the grep was case-sensitive. The header was there.
 
+## Phase 2: MySQL, cat management and top-ups
+After the first version was finished, Ahmad asked to switch from PostgreSQL to MySQL, to add
+creating and removing cats and adding treats, and to reorganize the backend into layers
+(controller, service, repository, dto, …). In order, this is what happened:
+
+1. **Layers first, on the old database.** The package-by-feature code was moved into layers
+   and the full suite was run on Postgres before touching the database, so the two changes
+   could not hide each other's bugs.
+2. **MySQL concurrency tests failed with lock-wait timeouts and connection-pool exhaustion.**
+   Tests passed one by one but not together; even single-threaded transfers sometimes took
+   7–8 s. Instead of raising timeouts, the AI polled `information_schema.innodb_trx` during a
+   run and caught INSERTs in state RUNNING (not LOCK WAIT) for 2 s or more: slow fsyncs in the
+   MySQL container under Docker Desktop on Windows, worst just after the image pull. Moving
+   the test container's data directory to tmpfs fixed it; three full runs then passed
+   consistently. A follow-on failure (one test's leftover threads breaking the next test's
+   cleanup) was fixed by waiting for the thread pool to terminate.
+3. **Mutation check repeated on MySQL.** With the `@Lock` removed, the concurrency tests
+   failed again, this time with InnoDB "Deadlock found" on `update cats`: foreign-key checks
+   on ledger inserts take shared locks on the cat rows, and two transfers then deadlock
+   upgrading them. The lock was restored from git.
+4. **An automated security review found a real bug: idempotency keys compared
+   case-insensitively.** MySQL's default `utf8mb4_0900_ai_ci` collation made `Key-ABC` and
+   `key-abc` the same UNIQUE key, so one client could receive another client's stored
+   transfer. A test was written first and failed (the second request came back as a replay
+   with the first transfer's id); `ascii_bin` on the key and hash columns fixed it.
+5. **The same review flagged a validator/normalizer mismatch in cat names.** `@NotBlank` only
+   sees ASCII whitespace while the service stripped Unicode whitespace, so a name of U+3000
+   passed validation and would be stored empty; zero-width characters were accepted too.
+   Fixed by normalizing first (NFKC, trim, collapse whitespace) and validating the result.
+   One of the AI's own new test cases was wrong: it expected a name containing a tab to be
+   rejected, but whitespace collapsing turns the tab into a space. The test was changed to
+   assert that intended behaviour and to use a real control character (BEL) for rejection.
+6. **A concurrency test that proved nothing.** The first "delete races an incoming transfer"
+   test started both at once over 20 rounds. With `FOR UPDATE` removed from the delete, it
+   still passed: the delete simply always finished first. It was replaced by a deterministic
+   test that holds a top-up open on the cat, waits until InnoDB reports the delete in LOCK
+   WAIT, then commits. That version passes with the lock and fails without it. Reading
+   `innodb_trx` needs the PROCESS privilege, which the app user (rightly) lacks, so the test
+   polls through the container's root account.
+7. **Another commit with a failing type-check.** The frontend feature and test commits were
+   chained with `;` after `npm run build`, so they went in although the build had failed on a
+   typing error in a new test. Same mistake as in phase 1, different cause. Fixed in a
+   follow-up `fix:` commit; later commits were gated on exit codes with `&&`.
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or
@@ -70,8 +116,8 @@ These are real events from the session, in order:
   two response bodies byte-for-byte.
 
 ## How the AI's work was verified
-- Every backend behaviour has an integration test against **real Postgres (Testcontainers)**,
-  not H2 or mocks.
+- Every backend behaviour has an integration test against a **real database
+  (Testcontainers)**, not H2 or mocks: Postgres in phase 1, MySQL 8.4 in phase 2 (64 tests).
 - **Mutation check on the locking:** the `@Lock(PESSIMISTIC_WRITE)` annotation was removed
   temporarily and the concurrency tests re-run. They failed as they should: 20 of 20
   transfers draining a 50-treat cat "succeeded" (expected 5), and the system total grew from
@@ -85,6 +131,10 @@ These are real events from the session, in order:
 - The full Docker stack was smoke-tested through nginx with the README's curl examples
   (create, replay with `Idempotent-Replayed: true`, 409 on key reuse, 422 decline).
 - A fresh-clone run following only the README (see the final report in the session).
+- Phase 2, full Docker stack on MySQL, in a real browser through nginx: create "Pumpkin"
+  (0 treats) → add 100 → send 40 and then 60 to Luna → remove Pumpkin after the confirm
+  step. Then checked in MySQL: Pumpkin soft-deleted with balance 0, every cat's balance equal
+  to its ledger sum, and a transfer to the removed cat answered 404.
 
 ## (Ahmad) Review notes
 - What I read line by line:
