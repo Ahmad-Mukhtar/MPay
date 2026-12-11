@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 
 /**
  * The money-moving transaction. Everything in {@link #process} commits or rolls back together:
@@ -34,6 +35,10 @@ class TransferProcessor {
 
     @Transactional
     TransferOutcome process(IdempotencyKey key, TransferCommand command) {
+        Optional<TransferOutcome> previous = findPrevious(key, command);
+        if (previous.isPresent()) {
+            return previous.get();
+        }
         if (command.fromCatId() == command.toCatId()) {
             throw new MeowPayException(ErrorCode.SELF_TRANSFER, "Sender and recipient must be different cats");
         }
@@ -62,6 +67,22 @@ class TransferProcessor {
                     command.amount(), now);
         }
         return new TransferOutcome(TransferResponse.from(transfer), false);
+    }
+
+    /**
+     * Looks up an earlier request with this key. Same payload: return its stored outcome
+     * unchanged (no money moves again). Different payload: the client reused a key for a
+     * different transfer, so we refuse instead of guessing which one it meant.
+     */
+    @Transactional(readOnly = true)
+    Optional<TransferOutcome> findPrevious(IdempotencyKey key, TransferCommand command) {
+        return transferRepository.findByIdempotencyKey(key.value()).map(existing -> {
+            if (!existing.getRequestHash().equals(command.requestHash())) {
+                throw new MeowPayException(ErrorCode.IDEMPOTENCY_CONFLICT,
+                        "Idempotency-Key was already used for a different transfer");
+            }
+            return new TransferOutcome(TransferResponse.from(existing), true);
+        });
     }
 
     /**
