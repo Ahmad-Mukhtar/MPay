@@ -76,8 +76,7 @@ export function SendTreatsForm({
   const amountPreview = parseAmount(amountText)
 
   return (
-    <form className="send-form" onSubmit={handleSubmit} noValidate>
-      <h2>Send treats</h2>
+    <form className="action-form" onSubmit={handleSubmit} noValidate>
       {recipients.length === 0 && <p className="muted hint">Add another cat to send treats to.</p>}
       <fieldset disabled={sending}>
         <label htmlFor={`${ids}-recipient`}>To</label>

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, deleteCat, getActivity, NETWORK_ERROR, sendTransfer, topUp } from './client'
+import { ApiError, deleteCat, getActivity, NETWORK_ERROR, sendTransfer, topUp, withdraw } from './client'
 
 function mockFetch(impl: () => Promise<Response>) {
   const fetchMock = vi.fn(impl)
@@ -95,5 +95,26 @@ describe('getActivity', () => {
 
     const [url] = fetchMock.mock.calls[0] as unknown as [string]
     expect(url).toBe('/api/cats/4/activity?limit=20')
+  })
+})
+
+describe('withdraw', () => {
+  it('posts the amount to the cat with the idempotency key', async () => {
+    const fetchMock = mockFetch(async () => Response.json({ id: 'w1' }, { status: 201 }))
+
+    await withdraw(3, 25, 'out-key')
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/cats/3/withdrawals')
+    expect(init.body).toBe('{"amount":25}')
+    expect((init.headers as Record<string, string>)['Idempotency-Key']).toBe('out-key')
+  })
+
+  it('surfaces a recorded decline as a known outcome', async () => {
+    mockFetch(async () => Response.json({ status: 422, code: 'INSUFFICIENT_FUNDS' }, { status: 422 }))
+
+    const error = await withdraw(3, 9999, 'k').catch((e: unknown) => e)
+
+    expect(error).toMatchObject({ status: 422, code: 'INSUFFICIENT_FUNDS', outcomeUnknown: false })
   })
 })

@@ -45,9 +45,8 @@ export function AddCatForm({ onCreated, create = createCat }: Props) {
   }
 
   return (
-    <form className="panel add-cat-form" onSubmit={handleSubmit} noValidate>
+    <form className="add-cat" onSubmit={handleSubmit} noValidate>
       <h2>Add a cat</h2>
-      <p className="muted hint">New cats start with 0 treats.</p>
       <fieldset disabled={saving}>
         <label htmlFor={id}>Name</label>
         <input
@@ -59,6 +58,7 @@ export function AddCatForm({ onCreated, create = createCat }: Props) {
           onChange={(e) => setName(e.target.value)}
         />
       </fieldset>
+      <p className="muted hint">New cats start with an empty jar.</p>
       <button type="submit" className="button-quiet" disabled={saving}>
         {saving ? 'Adding…' : 'Add cat'}
       </button>

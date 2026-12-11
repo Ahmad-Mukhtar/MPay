@@ -31,14 +31,26 @@ export interface TopUp {
   createdAt: string
 }
 
-/** One line of a cat's activity. Top-ups have no sender and are always COMPLETED. */
+export interface Withdrawal {
+  id: string
+  catId: number
+  amount: number
+  status: TransferStatus
+  failureCode?: ErrorCode
+  createdAt: string
+}
+
+/**
+ * One line of a cat's activity. A top-up has only the receiving cat (to*); a withdrawal has
+ * only the giving cat (from*) and can be DECLINED like a transfer.
+ */
 export interface ActivityItem {
-  type: 'TRANSFER' | 'TOP_UP'
+  type: 'TRANSFER' | 'TOP_UP' | 'WITHDRAWAL'
   id: string
   fromCatId?: number
   fromCatName?: string
-  toCatId: number
-  toCatName: string
+  toCatId?: number
+  toCatName?: string
   amount: number
   status: TransferStatus
   failureCode?: ErrorCode

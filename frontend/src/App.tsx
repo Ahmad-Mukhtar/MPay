@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { listCats } from './api/client'
 import { friendlyMessage } from './api/errorMessages'
 import type { Cat } from './api/types'
+import { ActionTabs } from './components/ActionTabs'
 import { ActivityList } from './components/ActivityList'
-import { AddCatForm } from './components/AddCatForm'
 import { AddTreatsForm } from './components/AddTreatsForm'
+import { CatRoster } from './components/CatRoster'
 import { RemoveCatControl } from './components/RemoveCatControl'
 import { SendTreatsForm } from './components/SendTreatsForm'
+import { TakeOutTreatsForm } from './components/TakeOutTreatsForm'
 import { WalletTag } from './components/WalletTag'
 
 type CatsState =
@@ -49,9 +51,9 @@ export default function App() {
     <div className="page">
       <header className="masthead">
         <h1>MeowPay</h1>
-        <p>Add cats, fill their treat jars, and send treats between them.</p>
+        <p>Every cat has a treat jar. Fill it, empty it, or send treats to a friend.</p>
       </header>
-      <main>{renderBody()}</main>
+      {renderBody()}
     </div>
   )
 
@@ -72,39 +74,45 @@ export default function App() {
     const { cats } = catsState
     // Falls back to the first cat when nothing is selected or the selected cat was removed.
     const cat = cats.find((candidate) => candidate.id === selectedId) ?? cats[0]
-    if (!cat) {
-      return (
-        <div className="empty-state">
-          <p>There are no cats yet. Add the first one to get started.</p>
-          <AddCatForm onCreated={handleCreated} />
-        </div>
-      )
-    }
     return (
-      <>
-        <section className="wallet" aria-label="Selected cat">
-          <div className="sender-picker">
-            <label htmlFor="sender">Cat</label>
-            <select id="sender" value={cat.id} onChange={(e) => setSelectedId(Number(e.target.value))}>
-              {cats.map((candidate) => (
-                <option key={candidate.id} value={candidate.id}>
-                  {candidate.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <WalletTag cat={cat} />
-          <RemoveCatControl key={cat.id} cat={cat} onRemoved={handleRemoved} />
-        </section>
-        <div className="columns">
-          <div className="stack">
-            <SendTreatsForm key={`send-${cat.id}`} sender={cat} cats={cats} onSettled={handleSettled} />
-            <AddTreatsForm key={`add-${cat.id}`} cat={cat} onSettled={handleSettled} />
-            <AddCatForm onCreated={handleCreated} />
-          </div>
-          <ActivityList catId={cat.id} refreshToken={refreshToken} />
-        </div>
-      </>
+      <div className="layout">
+        <CatRoster cats={cats} selectedId={cat?.id} onSelect={setSelectedId} onCreated={handleCreated} />
+        <main className="workspace">
+          {cat ? (
+            <>
+              <section className="cat-header" aria-label={`${cat.name}'s jar`}>
+                <WalletTag cat={cat} />
+                <RemoveCatControl key={cat.id} cat={cat} onRemoved={handleRemoved} onSettled={handleSettled} />
+              </section>
+              <div className="columns">
+                <ActionTabs
+                  key={cat.id}
+                  label={`What ${cat.name} can do`}
+                  tabs={[
+                    {
+                      id: 'send',
+                      label: 'Send',
+                      content: <SendTreatsForm sender={cat} cats={cats} onSettled={handleSettled} />,
+                    },
+                    { id: 'add', label: 'Add treats', content: <AddTreatsForm cat={cat} onSettled={handleSettled} /> },
+                    {
+                      id: 'take-out',
+                      label: 'Take out',
+                      content: <TakeOutTreatsForm cat={cat} onSettled={handleSettled} />,
+                    },
+                  ]}
+                />
+                <ActivityList catId={cat.id} refreshToken={refreshToken} />
+              </div>
+            </>
+          ) : (
+            <div className="empty-state">
+              <h2>No cats yet</h2>
+              <p>Add your first cat on the left. It starts with an empty jar; add treats to fill it.</p>
+            </div>
+          )}
+        </main>
+      </div>
     )
   }
 }

@@ -51,10 +51,11 @@ export function ActivityList({ catId, refreshToken }: Props) {
 }
 
 function ActivityRow({ item, catId }: { item: ActivityItem; catId: number }) {
-  const sent = item.type === 'TRANSFER' && item.fromCatId === catId
+  // Treats leave this cat's jar when it sends a transfer or a withdrawal takes them out.
+  const outgoing = item.type === 'WITHDRAWAL' || (item.type === 'TRANSFER' && item.fromCatId === catId)
   const declined = item.status === 'DECLINED'
-  const description = item.type === 'TOP_UP' ? 'Treats added' : sent ? `Sent to ${item.toCatName}` : `From ${item.fromCatName}`
-  const sign = declined ? '' : sent ? '−' : '+'
+  const description = describe(item, outgoing)
+  const sign = declined ? '' : outgoing ? '−' : '+'
 
   return (
     <li className={`history-row${declined ? ' is-declined' : ''}`}>
@@ -62,7 +63,7 @@ function ActivityRow({ item, catId }: { item: ActivityItem; catId: number }) {
         {description}
         {declined && <span className="history-note">Declined: not enough treats</span>}
       </span>
-      <span className={`history-amount${sent ? '' : ' is-credit'}`}>
+      <span className={`history-amount${outgoing ? '' : ' is-credit'}`}>
         {sign}
         {formatTreats(item.amount)}
       </span>
@@ -71,4 +72,15 @@ function ActivityRow({ item, catId }: { item: ActivityItem; catId: number }) {
       </time>
     </li>
   )
+}
+
+function describe(item: ActivityItem, outgoing: boolean): string {
+  switch (item.type) {
+    case 'TOP_UP':
+      return 'Treats added'
+    case 'WITHDRAWAL':
+      return 'Treats taken out'
+    case 'TRANSFER':
+      return outgoing ? `Sent to ${item.toCatName}` : `From ${item.fromCatName}`
+  }
 }
