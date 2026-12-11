@@ -27,7 +27,6 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    static final String CODE_PROPERTY = "code";
     private static final String ERRORS_PROPERTY = "errors";
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
@@ -55,7 +54,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List<Map<String, String>> errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(fe -> Map.of("field", fe.getField(), "message", String.valueOf(fe.getDefaultMessage())))
                 .toList();
-        ProblemDetail body = problemDetail(ErrorCode.VALIDATION_FAILED, "One or more fields are invalid");
+        ProblemDetail body = Problems.of(ErrorCode.VALIDATION_FAILED, "One or more fields are invalid");
         body.setProperty(ERRORS_PROPERTY, errors);
         return ResponseEntity.status(ErrorCode.VALIDATION_FAILED.status()).headers(headers).body(body);
     }
@@ -63,14 +62,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        ProblemDetail body = problemDetail(ErrorCode.VALIDATION_FAILED, "One or more parameters are invalid");
+        ProblemDetail body = Problems.of(ErrorCode.VALIDATION_FAILED, "One or more parameters are invalid");
         return ResponseEntity.status(ErrorCode.VALIDATION_FAILED.status()).headers(headers).body(body);
     }
 
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        ProblemDetail body = problemDetail(ErrorCode.MALFORMED_REQUEST,
+        ProblemDetail body = Problems.of(ErrorCode.MALFORMED_REQUEST,
                 "Request body is not valid JSON or has a field of the wrong type");
         return ResponseEntity.status(ErrorCode.MALFORMED_REQUEST.status()).headers(headers).body(body);
     }
@@ -81,19 +80,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             Exception ex, @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
         if (body instanceof ProblemDetail problem && problem.getProperties() == null) {
             ErrorCode code = statusCode.is5xxServerError() ? ErrorCode.INTERNAL_ERROR : ErrorCode.UNSUPPORTED_REQUEST;
-            problem.setProperty(CODE_PROPERTY, code.name());
+            problem.setProperty(Problems.CODE_PROPERTY, code.name());
         }
         return super.handleExceptionInternal(ex, body, headers, statusCode, request);
     }
 
-    static ProblemDetail problemDetail(ErrorCode code, String detail) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(code.status(), detail);
-        problem.setTitle(code.title());
-        problem.setProperty(CODE_PROPERTY, code.name());
-        return problem;
-    }
-
     private static ResponseEntity<ProblemDetail> problem(ErrorCode code, String detail) {
-        return ResponseEntity.status(code.status()).body(problemDetail(code, detail));
+        return ResponseEntity.status(code.status()).body(Problems.of(code, detail));
     }
 }
