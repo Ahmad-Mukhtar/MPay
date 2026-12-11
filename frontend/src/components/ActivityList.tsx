@@ -1,29 +1,29 @@
 import { useEffect, useState } from 'react'
-import { getHistory } from '../api/client'
+import { getActivity } from '../api/client'
 import { friendlyMessage } from '../api/errorMessages'
-import type { TransferHistoryItem } from '../api/types'
+import type { ActivityItem } from '../api/types'
 import { formatTreats } from '../lib/treats'
 
-const HISTORY_LIMIT = 20
+const ACTIVITY_LIMIT = 20
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
-type HistoryState =
+type ActivityState =
   | { kind: 'loading' }
-  | { kind: 'loaded'; items: TransferHistoryItem[] }
+  | { kind: 'loaded'; items: ActivityItem[] }
   | { kind: 'error'; message: string }
 
 interface Props {
   catId: number
-  /** Changes whenever the history may have changed, to trigger a reload. */
+  /** Changes whenever the activity may have changed, to trigger a reload. */
   refreshToken: number
 }
 
-export function TransferHistory({ catId, refreshToken }: Props) {
-  const [state, setState] = useState<HistoryState>({ kind: 'loading' })
+export function ActivityList({ catId, refreshToken }: Props) {
+  const [state, setState] = useState<ActivityState>({ kind: 'loading' })
 
   useEffect(() => {
     let cancelled = false
-    getHistory(catId, HISTORY_LIMIT)
+    getActivity(catId, ACTIVITY_LIMIT)
       .then((items) => !cancelled && setState({ kind: 'loaded', items }))
       .catch((error: unknown) => !cancelled && setState({ kind: 'error', message: friendlyMessage(error) }))
     return () => {
@@ -37,12 +37,12 @@ export function TransferHistory({ catId, refreshToken }: Props) {
       {state.kind === 'loading' && <p className="muted">Loading activity…</p>}
       {state.kind === 'error' && <p role="alert" className="status status-error">{state.message}</p>}
       {state.kind === 'loaded' && state.items.length === 0 && (
-        <p className="muted">No treats sent or received yet. Send some to get started.</p>
+        <p className="muted">No activity yet. Add treats or send some to get started.</p>
       )}
       {state.kind === 'loaded' && state.items.length > 0 && (
         <ul className="history-list">
           {state.items.map((item) => (
-            <HistoryRow key={item.id} item={item} catId={catId} />
+            <ActivityRow key={item.id} item={item} catId={catId} />
           ))}
         </ul>
       )}
@@ -50,10 +50,10 @@ export function TransferHistory({ catId, refreshToken }: Props) {
   )
 }
 
-function HistoryRow({ item, catId }: { item: TransferHistoryItem; catId: number }) {
-  const sent = item.fromCatId === catId
+function ActivityRow({ item, catId }: { item: ActivityItem; catId: number }) {
+  const sent = item.type === 'TRANSFER' && item.fromCatId === catId
   const declined = item.status === 'DECLINED'
-  const description = sent ? `Sent to ${item.toCatName}` : `From ${item.fromCatName}`
+  const description = item.type === 'TOP_UP' ? 'Treats added' : sent ? `Sent to ${item.toCatName}` : `From ${item.fromCatName}`
   const sign = declined ? '' : sent ? '−' : '+'
 
   return (

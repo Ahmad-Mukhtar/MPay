@@ -11,6 +11,9 @@ export function parseAmount(input: string): number | null {
   return amount > 0 && Number.isSafeInteger(amount) ? amount : null
 }
 
+/** Mirrors the backend's per-request top-up limit. */
+export const MAX_TOP_UP = 1_000_000
+
 export function formatTreats(amount: number): string {
   return `${amount.toLocaleString()} ${amount === 1 ? 'treat' : 'treats'}`
 }

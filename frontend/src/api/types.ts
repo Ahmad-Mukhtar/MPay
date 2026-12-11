@@ -24,9 +24,25 @@ export interface Transfer {
   createdAt: string
 }
 
-export interface TransferHistoryItem extends Transfer {
-  fromCatName: string
+export interface TopUp {
+  id: string
+  catId: number
+  amount: number
+  createdAt: string
+}
+
+/** One line of a cat's activity. Top-ups have no sender and are always COMPLETED. */
+export interface ActivityItem {
+  type: 'TRANSFER' | 'TOP_UP'
+  id: string
+  fromCatId?: number
+  fromCatName?: string
+  toCatId: number
   toCatName: string
+  amount: number
+  status: TransferStatus
+  failureCode?: ErrorCode
+  createdAt: string
 }
 
 export type ErrorCode =
@@ -35,7 +51,10 @@ export type ErrorCode =
   | 'INVALID_IDEMPOTENCY_KEY'
   | 'UNSUPPORTED_REQUEST'
   | 'CAT_NOT_FOUND'
+  | 'INVALID_CAT_NAME'
   | 'IDEMPOTENCY_CONFLICT'
+  | 'CAT_NAME_TAKEN'
+  | 'CAT_HAS_BALANCE'
   | 'SELF_TRANSFER'
   | 'INSUFFICIENT_FUNDS'
   | 'INTERNAL_ERROR'

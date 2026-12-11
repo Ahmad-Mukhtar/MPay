@@ -129,6 +129,7 @@ h2 {
 }
 
 .send-form,
+.panel,
 .history {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -194,8 +195,62 @@ button {
   cursor: pointer;
 }
 
-.send-form button {
+.send-form button,
+.panel button[type='submit'] {
   width: 100%;
+}
+
+.stack {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.hint {
+  margin: -0.5rem 0 1rem;
+  font-size: 0.9375rem;
+}
+
+/* Secondary actions: same shape as the primary button, outlined so "Send" stays the focus. */
+.button-quiet {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+}
+
+.button-danger {
+  background: var(--bad);
+}
+
+.button-link {
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  background: none;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.button-link:hover {
+  color: var(--bad);
+}
+
+.remove-cat {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 22rem;
+  font-size: 0.9375rem;
+}
+
+.remove-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.empty-state {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 26rem;
 }
 
 button:disabled {

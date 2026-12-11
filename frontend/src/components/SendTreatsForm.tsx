@@ -1,8 +1,10 @@
-import { useId, useRef, useState, type FormEvent } from 'react'
-import { ApiError, sendTransfer } from '../api/client'
+import { useId, useState, type FormEvent } from 'react'
+import { sendTransfer } from '../api/client'
 import { friendlyMessage } from '../api/errorMessages'
 import type { Cat } from '../api/types'
 import { formatTreats, parseAmount } from '../lib/treats'
+import { newIdempotencyKey as randomKey } from '../lib/idempotencyKey'
+import { useIdempotentSubmit } from '../lib/useIdempotentSubmit'
 
 type Status =
   | { kind: 'idle' }
@@ -25,30 +27,23 @@ export function SendTreatsForm({
   cats,
   onSettled,
   send = sendTransfer,
-  newIdempotencyKey = () => crypto.randomUUID(),
+  newIdempotencyKey = randomKey,
 }: Props) {
   const [recipientId, setRecipientId] = useState('')
   const [amountText, setAmountText] = useState('')
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
-  // A ref, not state: a double-click fires twice before React re-renders the disabled button.
-  const inFlight = useRef(false)
-  // Kept only while the outcome of the last attempt is unknown, so "Send" again is a safe retry.
-  const pendingKey = useRef<string | null>(null)
+  const { submit, forgetKey } = useIdempotentSubmit(newIdempotencyKey)
   const ids = useId()
 
   const recipients = cats.filter((cat) => cat.id !== sender.id)
 
   function changeRequest(update: () => void) {
-    // A different request must never reuse the previous attempt's key.
-    pendingKey.current = null
+    forgetKey()
     update()
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (inFlight.current) {
-      return
-    }
     const recipient = recipients.find((cat) => String(cat.id) === recipientId)
     if (!recipient) {
       setStatus({ kind: 'error', message: 'Pick a cat to send treats to.' })
@@ -60,26 +55,21 @@ export function SendTreatsForm({
       return
     }
 
-    const key = pendingKey.current ?? newIdempotencyKey()
-    pendingKey.current = key
-    inFlight.current = true
     setStatus({ kind: 'sending' })
-    try {
-      await send({ fromCatId: sender.id, toCatId: recipient.id, amount }, key)
-      pendingKey.current = null
+    const result = await submit((key) => send({ fromCatId: sender.id, toCatId: recipient.id, amount }, key))
+    if (result.kind === 'busy') {
+      return
+    }
+    if (result.kind === 'done') {
       setAmountText('')
       setStatus({ kind: 'success', message: `Sent ${formatTreats(amount)} to ${recipient.name}.` })
       onSettled()
-    } catch (error) {
-      const outcomeUnknown = error instanceof ApiError && error.outcomeUnknown
-      if (!outcomeUnknown) {
-        pendingKey.current = null
-        onSettled()
-      }
-      setStatus({ kind: 'error', message: friendlyMessage(error) })
-    } finally {
-      inFlight.current = false
+      return
     }
+    if (!result.outcomeUnknown) {
+      onSettled()
+    }
+    setStatus({ kind: 'error', message: friendlyMessage(result.error) })
   }
 
   const sending = status.kind === 'sending'
@@ -88,6 +78,7 @@ export function SendTreatsForm({
   return (
     <form className="send-form" onSubmit={handleSubmit} noValidate>
       <h2>Send treats</h2>
+      {recipients.length === 0 && <p className="muted hint">Add another cat to send treats to.</p>}
       <fieldset disabled={sending}>
         <label htmlFor={`${ids}-recipient`}>To</label>
         <select

@@ -1,4 +1,4 @@
-import type { Cat, ErrorCode, ProblemDetail, Transfer, TransferHistoryItem, TransferRequest } from './types'
+import type { ActivityItem, Cat, ErrorCode, ProblemDetail, TopUp, Transfer, TransferRequest } from './types'
 
 /** Client-side code for "the request never got a response". */
 export const NETWORK_ERROR = 'NETWORK_ERROR'
@@ -16,7 +16,7 @@ export class ApiError extends Error {
 
   /**
    * True when we cannot know whether the server acted on the request: no response at all, or
-   * a 5xx. A transfer retried after such an error must reuse its idempotency key.
+   * a 5xx. A transfer or top-up retried after such an error must reuse its idempotency key.
    */
   get outcomeUnknown(): boolean {
     return this.status === null || this.status >= 500
@@ -32,6 +32,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     throw await toApiError(response)
+  }
+  if (response.status === 204) {
+    return undefined as T
   }
   return (await response.json()) as T
 }
@@ -49,8 +52,31 @@ export function listCats(): Promise<Cat[]> {
   return request<Cat[]>('/api/cats')
 }
 
-export function getHistory(catId: number, limit: number): Promise<TransferHistoryItem[]> {
-  return request<TransferHistoryItem[]>(`/api/cats/${catId}/transfers?limit=${limit}`)
+export function createCat(name: string): Promise<Cat> {
+  return request<Cat>('/api/cats', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+}
+
+export function deleteCat(catId: number): Promise<void> {
+  return request<void>(`/api/cats/${catId}`, { method: 'DELETE' })
+}
+
+export function getActivity(catId: number, limit: number): Promise<ActivityItem[]> {
+  return request<ActivityItem[]>(`/api/cats/${catId}/activity?limit=${limit}`)
+}
+
+export function topUp(catId: number, amount: number, idempotencyKey: string): Promise<TopUp> {
+  return request<TopUp>(`/api/cats/${catId}/top-ups`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+    },
+    body: JSON.stringify({ amount }),
+  })
 }
 
 export function sendTransfer(body: TransferRequest, idempotencyKey: string): Promise<Transfer> {
