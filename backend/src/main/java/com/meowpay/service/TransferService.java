@@ -9,7 +9,6 @@ import com.meowpay.service.model.TransferCommand;
 import com.meowpay.service.model.TransferOutcome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,16 +53,9 @@ public class TransferService {
     }
 
     private TransferOutcome processWithRaceRecovery(IdempotencyKey key, TransferCommand command) {
-        try {
-            return processor.process(key, command);
-        } catch (DataIntegrityViolationException e) {
-            // Two requests with the same new key can both miss the lookup at the start of
-            // process(). The UNIQUE constraint on idempotency_key lets only one insert win; the
-            // loser's whole transaction (balances included) rolls back and lands here. We then
-            // answer the loser with the winner's outcome, exactly as a later retry would get it.
-            // If no transfer holds this key, the violation was something else: rethrow.
-            return processor.findPrevious(key, command).orElseThrow(() -> e);
-        }
+        return IdempotencyRaceRecovery.run(
+                () -> processor.process(key, command),
+                () -> processor.findPrevious(key, command));
     }
 
     @Transactional(readOnly = true)

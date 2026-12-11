@@ -17,8 +17,9 @@ import java.util.UUID;
 
 /**
  * One signed movement of treats on one cat's account. Debits are negative and credits positive,
- * so a cat's balance is always the plain sum of its entries. {@link Immutable}: Hibernate will
- * insert these but never issue an UPDATE for them.
+ * so a cat's balance is always the plain sum of its entries. Each entry points at what caused
+ * it: a transfer or a top-up. {@link Immutable}: Hibernate will insert these but never issue an
+ * UPDATE for them.
  */
 @Entity
 @Immutable
@@ -36,6 +37,10 @@ public class LedgerEntry {
     @Column(name = "transfer_id", length = 36)
     private UUID transferId;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "top_up_id", length = 36)
+    private UUID topUpId;
+
     @Column(nullable = false)
     private long amount;
 
@@ -50,19 +55,25 @@ public class LedgerEntry {
         // for JPA
     }
 
-    private LedgerEntry(long catId, UUID transferId, long amount, EntryType entryType, Instant createdAt) {
+    private LedgerEntry(long catId, UUID transferId, UUID topUpId, long amount, EntryType entryType,
+                        Instant createdAt) {
         this.catId = catId;
         this.transferId = transferId;
+        this.topUpId = topUpId;
         this.amount = amount;
         this.entryType = entryType;
         this.createdAt = createdAt;
     }
 
     public static LedgerEntry debit(long catId, UUID transferId, long amount, Instant createdAt) {
-        return new LedgerEntry(catId, transferId, Math.negateExact(amount), EntryType.DEBIT, createdAt);
+        return new LedgerEntry(catId, transferId, null, Math.negateExact(amount), EntryType.DEBIT, createdAt);
     }
 
     public static LedgerEntry credit(long catId, UUID transferId, long amount, Instant createdAt) {
-        return new LedgerEntry(catId, transferId, amount, EntryType.CREDIT, createdAt);
+        return new LedgerEntry(catId, transferId, null, amount, EntryType.CREDIT, createdAt);
+    }
+
+    public static LedgerEntry topUp(long catId, UUID topUpId, long amount, Instant createdAt) {
+        return new LedgerEntry(catId, null, topUpId, amount, EntryType.TOP_UP, createdAt);
     }
 }

@@ -30,4 +30,10 @@ public class LedgerService {
                 LedgerEntry.debit(fromCatId, transferId, amount, at),
                 LedgerEntry.credit(toCatId, transferId, amount, at)));
     }
+
+    /** One TOP_UP entry for treats added to a cat; same transaction rule as transfers. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordTopUp(UUID topUpId, long catId, long amount, Instant at) {
+        ledgerEntryRepository.save(LedgerEntry.topUp(catId, topUpId, amount, at));
+    }
 }
