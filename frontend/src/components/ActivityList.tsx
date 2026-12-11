@@ -63,7 +63,7 @@ function ActivityRow({ item, catId }: { item: ActivityItem; catId: number }) {
         {description}
         {declined && <span className="history-note">Declined: not enough treats</span>}
       </span>
-      <span className={`history-amount${outgoing ? '' : ' is-credit'}`}>
+      <span className={`history-amount${item.type === 'WITHDRAWAL' ? ' is-withdrawal' : outgoing ? '' : ' is-credit'}`}>
         {sign}
         {formatTreats(item.amount)}
       </span>

@@ -5,7 +5,7 @@ import type { Cat } from './api/types'
 import { ActionTabs } from './components/ActionTabs'
 import { ActivityList } from './components/ActivityList'
 import { AddTreatsForm } from './components/AddTreatsForm'
-import { AddCatForm } from './components/AddCatForm'
+import { AddCatDialog } from './components/AddCatDialog'
 import { CatPicker } from './components/CatPicker'
 import { RemoveCatControl } from './components/RemoveCatControl'
 import { SendTreatsForm } from './components/SendTreatsForm'
@@ -79,24 +79,20 @@ export default function App() {
     const cat = cats.find((candidate) => candidate.id === selectedId) ?? cats[0]
     return (
       <main className="workspace">
-        {cat && (
+        <AddCatDialog open={addingCat} onClose={() => setAddingCat(false)} onCreated={handleCreated} />
+        {cat ? (
           <section className="cat-bar" aria-label="Choose a cat">
             <CatPicker label="Cat" cats={cats} selectedId={cat.id} onSelect={setSelectedId} />
-            <button
-              type="button"
-              className="button-quiet"
-              aria-expanded={addingCat}
-              aria-controls="add-cat-panel"
-              onClick={() => setAddingCat((open) => !open)}
-            >
-              {addingCat ? 'Cancel' : 'Add a cat'}
+            <button type="button" className="button-quiet" onClick={() => setAddingCat(true)}>
+              Add a cat
             </button>
           </section>
-        )}
-        {(addingCat || !cat) && (
-          <div id="add-cat-panel" className="add-cat-panel">
-            {!cat && <p className="muted">No cats yet. Add your first one; it starts with an empty jar.</p>}
-            <AddCatForm onCreated={handleCreated} />
+        ) : (
+          <div className="empty-cats">
+            <p className="muted">No cats yet. Add your first one; it starts with an empty jar.</p>
+            <button type="button" onClick={() => setAddingCat(true)}>
+              Add a cat
+            </button>
           </div>
         )}
         {cat && (

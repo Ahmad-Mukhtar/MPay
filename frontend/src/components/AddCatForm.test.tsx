@@ -10,7 +10,7 @@ describe('AddCatForm', () => {
   it('creates the cat with a trimmed name and hands it back', async () => {
     const create = vi.fn<Create>().mockResolvedValue({ id: 9, name: 'Pumpkin', balance: 0 })
     const onCreated = vi.fn()
-    render(<AddCatForm onCreated={onCreated} create={create} />)
+    render(<AddCatForm onCreated={onCreated} onCancel={vi.fn()} create={create} />)
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Name'), '  Pumpkin  ')
@@ -23,7 +23,7 @@ describe('AddCatForm', () => {
 
   it('explains a taken name', async () => {
     const create = vi.fn<Create>().mockRejectedValue(new ApiError(409, 'CAT_NAME_TAKEN', 'taken'))
-    render(<AddCatForm onCreated={vi.fn()} create={create} />)
+    render(<AddCatForm onCreated={vi.fn()} onCancel={vi.fn()} create={create} />)
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Name'), 'Luna')
@@ -34,7 +34,7 @@ describe('AddCatForm', () => {
 
   it('asks for a name instead of sending a blank one', async () => {
     const create = vi.fn<Create>()
-    render(<AddCatForm onCreated={vi.fn()} create={create} />)
+    render(<AddCatForm onCreated={vi.fn()} onCancel={vi.fn()} create={create} />)
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Name'), '   ')

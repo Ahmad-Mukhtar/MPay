@@ -82,7 +82,7 @@ h2 {
 
 .actions,
 .history,
-.add-cat-panel {
+.empty-cats {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
@@ -103,15 +103,72 @@ h2 {
   max-width: 24rem;
 }
 
-.add-cat-panel {
-  display: grid;
-  gap: 1rem;
-  max-width: 32rem;
+/* Add-a-cat dialog: a blank collar tag that fills in as you type the name. */
+
+.add-cat-dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgb(29 35 64 / 0.28);
 }
 
-.add-cat h2 {
-  font-size: 1rem;
-  margin-bottom: 0.5rem;
+.add-cat-dialog::backdrop {
+  background: rgb(29 35 64 / 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.add-cat-dialog[open] {
+  animation: dialog-in 180ms ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-cat-dialog[open] {
+    animation: none;
+  }
+}
+
+.add-cat-preview {
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.5rem 1.5rem;
+  background: var(--brass-light);
+  border-radius: 20px 20px 0 0;
+}
+
+.add-cat-preview .tag-name:empty::before {
+  content: 'Your new cat';
+  opacity: 0.55;
+}
+
+.add-cat-dialog .add-cat {
+  padding: 1.5rem;
+}
+
+.add-cat-dialog h2 {
+  font-size: 1.375rem;
+  margin-bottom: 0.25rem;
+}
+
+.add-cat-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.empty-cats {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
 }
 
 .add-cat fieldset {
@@ -456,6 +513,10 @@ button:disabled {
 
 .history-amount.is-credit {
   color: var(--ok);
+}
+
+.history-amount.is-withdrawal {
+  color: var(--bad);
 }
 
 .is-declined .history-amount {
