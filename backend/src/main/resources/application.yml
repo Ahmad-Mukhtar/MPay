@@ -3,14 +3,22 @@ spring:
     name: meowpay
   datasource:
     # Local defaults match docker-compose.yml; override via env vars in any other environment.
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/meowpay}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/meowpay}
     username: ${DB_USERNAME:meowpay}
     password: ${DB_PASSWORD:meowpay}
+    hikari:
+      # InnoDB defaults to REPEATABLE READ, which adds gap locks and snapshot reads we do not
+      # want here. Correctness comes from explicit row locks (SELECT ... FOR UPDATE) and unique
+      # constraints, so READ COMMITTED is enough and keeps lock footprints small.
+      transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
     # Flyway owns the schema; Hibernate only checks that entities match it.
     hibernate:
       ddl-auto: validate
     open-in-view: false
+    properties:
+      # Store and read every timestamp in UTC, whatever the server or JVM time zone is.
+      hibernate.jdbc.time_zone: UTC
   flyway:
     enabled: true
   jackson:

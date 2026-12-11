@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Business rules and input validation of POST /api/transfers, against real Postgres. */
+/** Business rules and input validation of POST /api/transfers, against real MySQL. */
 class TransferRulesTest extends IntegrationTest {
 
     private static final long UNKNOWN_CAT_ID = 999_999L;

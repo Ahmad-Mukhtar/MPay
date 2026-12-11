@@ -13,7 +13,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
- * Base for tests that need the full app on a real Postgres. Every test starts from the seeded
+ * Base for tests that need the full app on a real MySQL. Every test starts from the seeded
  * state: transfer data is wiped and each balance is reset to its OPENING ledger entry.
  */
 @SpringBootTest
@@ -32,9 +32,9 @@ public abstract class IntegrationTest {
         jdbc.update("DELETE FROM ledger_entries WHERE entry_type <> 'OPENING'");
         jdbc.update("DELETE FROM transfers");
         jdbc.update("""
-                UPDATE cats c SET balance = l.amount
-                FROM ledger_entries l
-                WHERE l.cat_id = c.id AND l.entry_type = 'OPENING'
+                UPDATE cats c
+                JOIN ledger_entries l ON l.cat_id = c.id AND l.entry_type = 'OPENING'
+                SET c.balance = l.amount
                 """);
     }
 

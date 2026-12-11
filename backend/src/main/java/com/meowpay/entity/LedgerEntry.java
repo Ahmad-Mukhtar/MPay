@@ -9,6 +9,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -30,7 +32,8 @@ public class LedgerEntry {
     @Column(name = "cat_id", nullable = false)
     private long catId;
 
-    @Column(name = "transfer_id")
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "transfer_id", length = 36)
     private UUID transferId;
 
     @Column(nullable = false)

@@ -1,25 +1,28 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: mysql:8.4
     environment:
       # Local development credentials only; not used anywhere else.
-      POSTGRES_DB: meowpay
-      POSTGRES_USER: meowpay
-      POSTGRES_PASSWORD: meowpay
+      MYSQL_DATABASE: meowpay
+      MYSQL_USER: meowpay
+      MYSQL_PASSWORD: meowpay
+      MYSQL_ROOT_PASSWORD: meowpay-root
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - db-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U meowpay -d meowpay"]
-      interval: 2s
+      # TCP on purpose: during first-run initialisation MySQL runs a temporary server with
+      # networking disabled, and a socket ping would report healthy too early.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u meowpay -pmeowpay --silent"]
+      interval: 3s
       timeout: 3s
-      retries: 30
+      retries: 40
 
   backend:
     build: ./backend
     environment:
-      DB_URL: jdbc:postgresql://db:5432/meowpay
+      DB_URL: jdbc:mysql://db:3306/meowpay
       DB_USERNAME: meowpay
       DB_PASSWORD: meowpay
     ports:
