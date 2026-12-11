@@ -76,6 +76,14 @@ public class CatService {
     }
 
     @Transactional(readOnly = true)
+    public CatResponse getCat(long catId) {
+        return catRepository.findById(catId)
+                .filter(cat -> !cat.isDeleted())
+                .map(CatMapper::toResponse)
+                .orElseThrow(() -> notFound(catId));
+    }
+
+    @Transactional(readOnly = true)
     public void requireExists(long catId) {
         if (!catRepository.existsByIdAndDeletedAtIsNull(catId)) {
             throw notFound(catId);

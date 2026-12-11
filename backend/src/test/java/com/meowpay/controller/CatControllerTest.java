@@ -12,6 +12,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -97,6 +98,30 @@ class CatControllerTest extends IntegrationTest {
         postCat("{\"name\":\"Tab\\tCat\"}")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Tab Cat"));
+    }
+
+    @Test
+    void getsOneCat() throws Exception {
+        long luna = catIdByName("Luna");
+
+        mockMvc.perform(get("/api/cats/{id}", luna))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(luna))
+                .andExpect(jsonPath("$.name").value("Luna"))
+                .andExpect(jsonPath("$.balance").value(250));
+    }
+
+    @Test
+    void getUnknownOrRemovedCatIsNotFound() throws Exception {
+        mockMvc.perform(get("/api/cats/{id}", 999_999))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CAT_NOT_FOUND"));
+
+        long ghost = createCat("Ghost");
+        mockMvc.perform(delete("/api/cats/{id}", ghost)).andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/cats/{id}", ghost))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CAT_NOT_FOUND"));
     }
 
     @Test

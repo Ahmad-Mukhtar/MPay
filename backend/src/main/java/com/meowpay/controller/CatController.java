@@ -31,6 +31,11 @@ public class CatController {
         return catService.listCats();
     }
 
+    @GetMapping("/{catId}")
+    public CatResponse getCat(@PathVariable long catId) {
+        return catService.getCat(catId);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CatResponse createCat(@Valid @RequestBody CreateCatRequest request) {
