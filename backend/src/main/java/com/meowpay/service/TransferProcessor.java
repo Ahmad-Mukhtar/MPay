@@ -108,6 +108,7 @@ public class TransferProcessor {
 
     private Cat lockCat(long catId) {
         return catRepository.findByIdForUpdate(catId)
+                .filter(cat -> !cat.isDeleted())
                 .orElseThrow(() -> new MeowPayException(ErrorCode.CAT_NOT_FOUND, "Cat " + catId + " does not exist"));
     }
 

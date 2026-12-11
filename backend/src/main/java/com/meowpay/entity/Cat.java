@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
+
 /**
  * A cat's wallet. {@code balance} is a whole number of treats; treats are indivisible, so a
  * {@code long} is exact and needs no rounding rules.
@@ -24,6 +26,10 @@ public class Cat {
 
     @Column(nullable = false)
     private long balance;
+
+    /** Set when the cat is deleted; the row is kept so its history stays auditable. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 
     protected Cat() {
         // for JPA
@@ -47,6 +53,21 @@ public class Cat {
 
     public long getBalance() {
         return balance;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    /**
+     * Callers must check the balance first and report it to the user; this guard only catches a
+     * programming error that would strand treats on a deleted cat.
+     */
+    public void markDeleted(Instant at) {
+        if (balance != 0) {
+            throw new IllegalStateException("Cannot delete cat " + id + " with a non-zero balance");
+        }
+        deletedAt = at;
     }
 
     public boolean canAfford(long amount) {

@@ -40,7 +40,7 @@ public abstract class IntegrationTest {
         jdbc.update("""
                 UPDATE cats c
                 JOIN ledger_entries l ON l.cat_id = c.id AND l.entry_type = 'OPENING'
-                SET c.balance = l.amount
+                SET c.balance = l.amount, c.deleted_at = NULL
                 """);
     }
 

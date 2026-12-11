@@ -13,6 +13,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
@@ -21,14 +24,16 @@ public class CatService {
     private static final Logger log = LoggerFactory.getLogger(CatService.class);
 
     private final CatRepository catRepository;
+    private final Clock clock;
 
-    public CatService(CatRepository catRepository) {
+    public CatService(CatRepository catRepository, Clock clock) {
         this.catRepository = catRepository;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public List<CatResponse> listCats() {
-        return catRepository.findAllByOrderByNameAsc().stream()
+        return catRepository.findAllByDeletedAtIsNullOrderByNameAsc().stream()
                 .map(CatMapper::toResponse)
                 .toList();
     }
@@ -51,11 +56,34 @@ public class CatService {
         return CatMapper.toResponse(cat);
     }
 
+    /**
+     * Soft-deletes an empty cat. The row lock is the same one transfers and top-ups take, so the
+     * balance cannot change between the zero-balance check and the delete: a concurrent incoming
+     * transfer either commits first (and the delete is refused) or waits and then finds the cat
+     * gone.
+     */
+    @Transactional
+    public void deleteCat(long catId) {
+        Cat cat = catRepository.findByIdForUpdate(catId)
+                .filter(found -> !found.isDeleted())
+                .orElseThrow(() -> notFound(catId));
+        if (cat.getBalance() != 0) {
+            throw new MeowPayException(ErrorCode.CAT_HAS_BALANCE, cat.getName() + " still has "
+                    + cat.getBalance() + " treats; send them to another cat before deleting it");
+        }
+        cat.markDeleted(Instant.now(clock).truncatedTo(ChronoUnit.MICROS));
+        log.atInfo().addKeyValue("catId", catId).log("Cat deleted");
+    }
+
     @Transactional(readOnly = true)
     public void requireExists(long catId) {
-        if (!catRepository.existsById(catId)) {
-            throw new MeowPayException(ErrorCode.CAT_NOT_FOUND, "Cat " + catId + " does not exist");
+        if (!catRepository.existsByIdAndDeletedAtIsNull(catId)) {
+            throw notFound(catId);
         }
+    }
+
+    private static MeowPayException notFound(long catId) {
+        return new MeowPayException(ErrorCode.CAT_NOT_FOUND, "Cat " + catId + " does not exist");
     }
 
     private static MeowPayException nameTaken(String name) {
