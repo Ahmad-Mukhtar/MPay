@@ -19,6 +19,8 @@
 | Implementation, tests, commits | AI, one small commit at a time, running the build/tests before each backend commit after the first slip (see below) |
 | Phase 2 direction: switch to MySQL, add/remove cats, add treats, layered packages | Ahmad |
 | Phase 2 design calls (soft delete only when empty, idempotent top-ups, activity feed replacing `/transfers` history, package-by-layer) | AI decided and stated them up front |
+| Phase 3 direction: remove cats, remove treats, improve the UI, proper add/remove endpoints | Ahmad |
+| Phase 3 design calls (withdrawals as their own idempotent resource that records declines, delete still requires an empty jar with a "take out all" step in the UI, GET cat, OpenAPI/Swagger UI, roster + tabs redesign) | AI decided and stated them up front |
 | Review of the code and the decisions | **(Ahmad)** |
 
 ## Where the AI was wrong or had to change course
@@ -97,6 +99,42 @@ creating and removing cats and adding treats, and to reorganize the backend into
    typing error in a new test. Same mistake as in phase 1, different cause. Fixed in a
    follow-up `fix:` commit; later commits were gated on exit codes with `&&`.
 
+## Phase 3: withdrawals, endpoints and a UI redesign
+Ahmad then asked for removing cats and removing treats, a better UI, and proper endpoints for
+adding and removing cats and treats. Removing a cat already existed but was only offered once
+the jar was empty, which was easy to miss. What happened:
+
+1. **Withdrawals reuse the transfer design rather than a new one.** Like a declined transfer,
+   an overdraw is stored as DECLINED, so the same key never "succeeds later". A mixed
+   concurrency test (withdrawals and transfers draining one cat from parallel threads) checks
+   that exactly the affordable number succeed.
+2. **Server rule kept strict for deleting.** Deleting a cat with treats still returns 409;
+   the UI turns that into an explicit "Take out all N treats" step before "Remove", instead of
+   the server silently destroying treats.
+3. **springdoc and the optional header.** The Idempotency-Key header is bound as optional on
+   purpose (so a missing key gets our own error code), which would have documented it as
+   optional. A small `@IdempotencyKeyHeader` annotation documents it as required; a test reads
+   `/v3/api-docs` and checks it.
+4. **A planned commit split that could not build.** The AI tried to commit the UI redesign and
+   its tests separately, building the first commit with the tests stashed. The build failed:
+   `tsc -b` also type-checks the old test files, which no longer matched the new props. Nothing
+   was committed; the stash was restored and both went into one commit. Commits were gated on
+   the build's exit code this time, so the earlier "commit despite a failing build" mistake did
+   not repeat.
+5. **Port 8080 was taken by a backend running from IntelliJ** when the AI started the Docker
+   stack. The AI did not stop that process (or the MySQL container it may have been using) and
+   instead ran a separate verification stack under its own compose project on ports 3307,
+   8081 and 5174, with a port-override file kept outside the repo.
+6. **Two layout bugs found only in the browser.** At 390 px wide the cat strip showed balances
+   but no names: flex items shrink by default, and the ellipsised name's minimum width is 0.
+   The first fix attempt (changing the grid columns) did not help; the second (stopping the
+   strip items from shrinking) did, confirmed by screenshot. Also, opening the remove
+   confirmation moved the big tag, because the header centred its items; it is now
+   top-aligned.
+7. **A browser-driver timeout, not an app bug.** The first two Playwright actions timed out
+   while the page itself responded to the next click; retrying with element references from a
+   fresh snapshot worked.
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or
@@ -135,6 +173,12 @@ creating and removing cats and adding treats, and to reorganize the backend into
   (0 treats) → add 100 → send 40 and then 60 to Luna → remove Pumpkin after the confirm
   step. Then checked in MySQL: Pumpkin soft-deleted with balance 0, every cat's balance equal
   to its ledger sum, and a transfer to the removed cat answered 404.
+- Phase 3: 82 backend tests and 63 frontend tests pass. In the browser, against the full stack:
+  create "Biscuit" → add 100 → take out 30 → take out 500 (declined, shown struck through) →
+  "Remove Biscuit" offered "Take out all 70 treats" → then removed it. MySQL afterwards: Biscuit
+  soft-deleted at 0, withdrawals COMPLETED 30, DECLINED 500, COMPLETED 70, and no cat whose
+  balance differs from its ledger. Swagger UI loaded and listed all eight operations. Layout
+  checked at 1280 px and 390 px.
 
 ## (Ahmad) Review notes
 - What I read line by line:
