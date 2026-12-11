@@ -17,7 +17,7 @@ CREATE TABLE cats (
 CREATE TABLE transfers (
     id              UUID         PRIMARY KEY,
     idempotency_key VARCHAR(64)  NOT NULL UNIQUE,
-    request_hash    CHAR(64)     NOT NULL,
+    request_hash    VARCHAR(64)  NOT NULL,
     from_cat_id     BIGINT       NOT NULL REFERENCES cats (id),
     to_cat_id       BIGINT       NOT NULL REFERENCES cats (id),
     amount          BIGINT       NOT NULL CHECK (amount > 0),
