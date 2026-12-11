@@ -40,6 +40,25 @@ These are real events from the session, in order:
    with no extra plugin config.
 5. **Dead code in a test.** The first draft of the concurrency test had a pointless unused
    constant; removed before the commit.
+6. **A React lint warning, fixed the idiomatic way.** The first form reset its state in a
+   `useEffect` when the sender changed; `oxlint` flagged `set-state-in-effect`. Replaced by
+   remounting the form with `key={sender.id}`, which clears state and the pending key.
+7. **A commit with a failing type-check.** The frontend test commit went in although
+   `tsc -b` reported two typing errors in the test mocks: the shell chain piped the build
+   through `grep`, whose exit code hid the failure. Fixed in a follow-up `fix:` commit
+   (`vi.fn<typeof sendTransfer>()`), and the build's exit code is now checked directly.
+8. **Header "missing" through the proxy was a false alarm.** A smoke test grepped for
+   `Idempotent-Replayed` and found nothing via the Vite proxy; the proxy lowercases header
+   names and the grep was case-sensitive. The header was there.
+
+## Decisions the AI proposed that go slightly beyond the brief's wording
+- **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
+  per submit attempt". The form does that, but if an attempt ends with a network error or
+  5xx (the server may have moved the treats), pressing Send again *reuses* that key so the
+  retry cannot double-send. Any 2xx/4xx answer or any form edit discards it. Covered by a
+  component test.
+- **`INVALID_IDEMPOTENCY_KEY` instead of the planned `MISSING_IDEMPOTENCY_KEY`,** because the
+  same code also covers keys that are too long or not printable ASCII.
 
 ## Things the AI caught that are easy to miss
 - **Jackson silently truncates `1.5` to `1`** for a `long` field by default (and accepts
@@ -60,6 +79,12 @@ These are real events from the session, in order:
   it, because each stale write was still non-negative, which shows the lock is what actually
   protects the money. The annotation was then restored from git.
 - Structured log output was inspected in the test run to confirm the JSON fields.
+- The UI was driven in a real browser (Playwright) against the real backend: a 40-treat
+  transfer updated the balance tag and history; a 999-treat transfer showed the friendly
+  decline message and a struck-through "Declined" history row; layout checked at 390 px wide.
+- The full Docker stack was smoke-tested through nginx with the README's curl examples
+  (create, replay with `Idempotent-Replayed: true`, 409 on key reuse, 422 decline).
+- A fresh-clone run following only the README (see the final report in the session).
 
 ## (Ahmad) Review notes
 - What I read line by line:
