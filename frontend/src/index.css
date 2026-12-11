@@ -37,7 +37,7 @@ p {
 }
 
 .page {
-  max-width: 76rem;
+  max-width: 64rem;
   margin: 0 auto;
   padding: 2rem 1.25rem 4rem;
 }
@@ -65,14 +65,7 @@ h2 {
   color: var(--ink-soft);
 }
 
-/* Page layout: cat roster on the left, the selected cat's workspace on the right. */
-
-.layout {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
-  gap: 2rem;
-  align-items: start;
-}
+/* Page layout: the cat bar on top, then the selected cat's jar, actions and activity. */
 
 .workspace {
   display: grid;
@@ -89,80 +82,31 @@ h2 {
 
 .actions,
 .history,
-.empty-state {
+.add-cat-panel {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   padding: 1.5rem;
 }
 
-/* Roster: each cat is a small collar tag; the selected one fills with brass. */
+/* Cat bar: the searchable cat dropdown and the add-cat toggle. */
 
-.roster h2 {
-  font-size: 1rem;
-  margin-bottom: 0.75rem;
-  color: var(--ink-soft);
+.cat-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
 }
 
-.roster-list {
-  list-style: none;
-  margin: 0 0 1.5rem;
-  padding: 0;
+.cat-bar .picker {
+  flex: 1 1 18rem;
+  max-width: 24rem;
+}
+
+.add-cat-panel {
   display: grid;
-  gap: 0.375rem;
-}
-
-.roster-tag {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.625rem;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.375rem 0.875rem 0.375rem 0.625rem;
-  border: 2px solid transparent;
-  border-radius: 1.5rem 0.75rem 0.75rem 1.5rem;
-  background: transparent;
-  color: var(--ink);
-  font-weight: 600;
-  text-align: left;
-}
-
-.roster-tag:hover {
-  background: var(--brass-light);
-}
-
-.roster-tag[aria-pressed='true'] {
-  background: var(--brass);
-  border-color: var(--brass-edge);
-}
-
-.roster-hole {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  border: 2px solid var(--brass-edge);
-  background: var(--paper);
-}
-
-.roster-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.roster-balance {
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-
-.roster-tag[aria-pressed='true'] .roster-balance {
-  color: var(--ink);
-}
-
-.add-cat {
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--line);
+  gap: 1rem;
+  max-width: 32rem;
 }
 
 .add-cat h2 {
@@ -174,8 +118,84 @@ h2 {
   margin-bottom: 0.5rem;
 }
 
-.add-cat button {
-  width: 100%;
+/* Searchable dropdown */
+
+.picker {
+  position: relative;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.picker-field {
+  position: relative;
+}
+
+.picker-field input {
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+.picker-chevron {
+  position: absolute;
+  right: 0.875rem;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: -0.375rem;
+  border-right: 2px solid var(--ink-soft);
+  border-bottom: 2px solid var(--ink-soft);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.picker-list {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 17rem;
+  overflow-y: auto;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius-control);
+  box-shadow: 0 8px 24px rgb(29 35 64 / 0.16);
+}
+
+.picker-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: calc(var(--radius-control) - 2px);
+  cursor: pointer;
+}
+
+.picker-option.is-active {
+  background: var(--brass-light);
+}
+
+.picker-option[aria-selected='true'] .picker-name {
+  font-weight: 700;
+}
+
+.picker-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-balance {
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.picker-empty {
+  padding: 0.5rem 0.75rem;
+  color: var(--ink-soft);
 }
 
 /* Selected cat: the big collar tag and the remove control. */
@@ -399,14 +419,6 @@ button:disabled {
   justify-items: start;
 }
 
-.empty-state {
-  max-width: 32rem;
-}
-
-.empty-state h2 {
-  margin-bottom: 0.5rem;
-}
-
 /* Activity */
 
 .history-list {
@@ -457,7 +469,7 @@ button:disabled {
   font-size: 0.875rem;
 }
 
-/* Narrow screens: one column, and the roster becomes a horizontal strip of tags. */
+/* Narrow screens: one column. */
 
 @media (max-width: 960px) {
   .columns {
@@ -466,61 +478,9 @@ button:disabled {
 }
 
 @media (max-width: 720px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
-  }
-
-  .roster-list {
-    display: flex;
-    overflow-x: auto;
-    padding-bottom: 0.25rem;
-    margin-bottom: 1rem;
-  }
-
-  /* In the scrolling strip each tag keeps its natural width: flex items shrink by default, and
-     the ellipsised name would collapse to nothing. */
-  .roster-list > li {
-    flex: none;
-  }
-
-  .roster-tag {
-    width: auto;
-  }
-
   .tab {
     padding-inline: 0.5rem;
     white-space: nowrap;
-  }
-
-  /* Add-cat collapses to one row: name field and button side by side. */
-  .add-cat {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 0.5rem;
-    align-items: end;
-  }
-
-  .add-cat h2,
-  .add-cat .hint,
-  .add-cat .status {
-    grid-column: 1 / -1;
-  }
-
-  .add-cat fieldset {
-    grid-row: 2;
-    margin: 0;
-  }
-
-  .add-cat button {
-    grid-row: 2;
-    grid-column: 2;
-    width: auto;
-  }
-
-  .add-cat .hint {
-    grid-row: 3;
-    margin: 0.25rem 0 0;
   }
 
   .remove-cat {

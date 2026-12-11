@@ -36,7 +36,8 @@ function setup(send: Send) {
 }
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, amount = '10') {
-  await user.selectOptions(screen.getByLabelText('To'), 'Oliver')
+  await user.click(screen.getByRole('combobox', { name: 'To' }))
+  await user.click(screen.getByRole('option', { name: /Oliver/ }))
   await user.clear(screen.getByLabelText('Amount'))
   await user.type(screen.getByLabelText('Amount'), amount)
 }

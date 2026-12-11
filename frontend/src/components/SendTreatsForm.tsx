@@ -3,6 +3,7 @@ import { sendTransfer } from '../api/client'
 import { friendlyMessage } from '../api/errorMessages'
 import type { Cat } from '../api/types'
 import { formatTreats, parseAmount } from '../lib/treats'
+import { CatPicker } from './CatPicker'
 import { newIdempotencyKey as randomKey } from '../lib/idempotencyKey'
 import { useIdempotentSubmit } from '../lib/useIdempotentSubmit'
 
@@ -29,7 +30,7 @@ export function SendTreatsForm({
   send = sendTransfer,
   newIdempotencyKey = randomKey,
 }: Props) {
-  const [recipientId, setRecipientId] = useState('')
+  const [recipientId, setRecipientId] = useState<number | null>(null)
   const [amountText, setAmountText] = useState('')
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const { submit, forgetKey } = useIdempotentSubmit(newIdempotencyKey)
@@ -44,7 +45,7 @@ export function SendTreatsForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const recipient = recipients.find((cat) => String(cat.id) === recipientId)
+    const recipient = recipients.find((cat) => cat.id === recipientId)
     if (!recipient) {
       setStatus({ kind: 'error', message: 'Pick a cat to send treats to.' })
       return
@@ -79,19 +80,12 @@ export function SendTreatsForm({
     <form className="action-form" onSubmit={handleSubmit} noValidate>
       {recipients.length === 0 && <p className="muted hint">Add another cat to send treats to.</p>}
       <fieldset disabled={sending}>
-        <label htmlFor={`${ids}-recipient`}>To</label>
-        <select
-          id={`${ids}-recipient`}
-          value={recipientId}
-          onChange={(e) => changeRequest(() => setRecipientId(e.target.value))}
-        >
-          <option value="">Choose a cat</option>
-          {recipients.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
+        <CatPicker
+          label="To"
+          cats={recipients}
+          selectedId={recipientId}
+          onSelect={(catId) => changeRequest(() => setRecipientId(catId))}
+        />
 
         <label htmlFor={`${ids}-amount`}>Amount</label>
         <div className="amount-field">
