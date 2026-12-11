@@ -135,6 +135,24 @@ the jar was empty, which was easy to miss. What happened:
    while the page itself responded to the next click; retrying with element references from a
    fresh snapshot worked.
 
+## Phase 4: searchable cat picker
+Ahmad pointed out that the sidebar list of cats does not scale (with 100 cats the page gets
+long) and asked for a dropdown, plus which approach is better. The AI recommended a searchable
+dropdown (combobox) over a native `<select>` and used it for both the cat picker and the Send
+form's "To" field. Then:
+
+1. **Checked with 100 real cats.** 95 cats were created through the API on the separate
+   verification stack and the picker was used in a browser at 1280 px and 390 px: filtering,
+   keyboard selection and sending treats to "Kitty 42" all worked.
+2. **A bug the unit tests missed.** Typing into the field straight after the page loaded
+   produced "kitty 77Kitty 10" and no matches: the implementation relied on selecting the text
+   on focus, and the browser kept the caret at the start instead. The first test written for it
+   passed even without the fix, because user-event selects the text when tabbing in; the AI
+   changed the test to focus with the caret at the start, confirmed it failed, then fixed the
+   picker to start a fresh search on the first keystroke.
+3. **Reopening the list did not show the selected cat** (it opened scrolled to the top). It
+   now scrolls the selected cat into view once, when the list opens.
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or

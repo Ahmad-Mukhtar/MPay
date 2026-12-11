@@ -5,7 +5,8 @@ A real Spring Boot service on MySQL behind a small React UI. Treats are the curr
 and are indivisible.
 
 What you can do in the UI:
-- **add a cat** (it starts with 0 treats); every cat is listed as a collar tag with its balance,
+- **pick a cat** from a searchable dropdown (type part of a name; it stays usable with
+  hundreds of cats) or **add a cat** (it starts with 0 treats),
 - for the selected cat: **send treats** to another cat, **add treats**, or **take treats out**,
 - see success or a clear error, and the cat's activity (added, taken out, sent, received,
   declined),
@@ -243,6 +244,13 @@ trim, collapse inner whitespace, then a length check and an allowlist (letters, 
 space, `'`, `-`, `.`, starting with a letter or digit). Validating the raw input and storing a
 normalized one would let invisible or look-alike names through. Uniqueness is case-insensitive
 (MySQL's default collation), so `luna` cannot impersonate `Luna`.
+
+**Picking a cat: searchable dropdown, not a list or a native select.** A sidebar list makes the
+page grow with every cat. A native `<select>` keeps the page short but means scrolling a long
+list, and it can only jump by first letter. The picker is a WAI-ARIA combobox: type to filter,
+arrow keys and Enter to pick, Escape to close, with the list scrolling inside a fixed height.
+The Send form's "To" field uses the same picker. Past a few thousand cats the next step would
+be server-side search (`GET /api/cats?query=`) instead of loading every cat.
 
 **Activity merges three sources.** The feed reads the newest `limit` transfers, top-ups and
 withdrawals and merges them in memory. That is exact: the newest N overall are always among the
