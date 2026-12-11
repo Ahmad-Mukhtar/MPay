@@ -7,8 +7,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import java.time.OffsetDateTime;
-
 /**
  * A cat's wallet. {@code balance} is a whole number of treats; treats are indivisible, so a
  * {@code long} is exact and needs no rounding rules.
@@ -26,9 +24,6 @@ public class Cat {
 
     @Column(nullable = false)
     private long balance;
-
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
-    private OffsetDateTime createdAt;
 
     protected Cat() {
         // for JPA
