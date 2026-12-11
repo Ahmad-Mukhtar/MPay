@@ -13,6 +13,13 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  jackson:
+    # Money input must be exact: reject 1.5 or "100" for a long instead of silently
+    # truncating or coercing them.
+    deserialization:
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
 
 server:
   port: ${PORT:8080}
