@@ -34,7 +34,8 @@ public class TransferController {
      */
     @PostMapping("/transfers")
     public ResponseEntity<Object> createTransfer(
-            @RequestHeader(name = ApiHeaders.IDEMPOTENCY_KEY, required = false) String idempotencyKey,
+            @IdempotencyKeyHeader @RequestHeader(name = ApiHeaders.IDEMPOTENCY_KEY, required = false)
+            String idempotencyKey,
             @Valid @RequestBody TransferRequest request) {
         TransferOutcome outcome = transferService.transfer(
                 IdempotencyKey.of(idempotencyKey), TransferMapper.toCommand(request));

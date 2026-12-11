@@ -30,7 +30,8 @@ public class TopUpController {
     @PostMapping
     public ResponseEntity<TopUpResponse> topUp(
             @PathVariable long catId,
-            @RequestHeader(name = ApiHeaders.IDEMPOTENCY_KEY, required = false) String idempotencyKey,
+            @IdempotencyKeyHeader @RequestHeader(name = ApiHeaders.IDEMPOTENCY_KEY, required = false)
+            String idempotencyKey,
             @Valid @RequestBody TopUpRequest request) {
         TopUpOutcome outcome = topUpService.topUp(
                 IdempotencyKey.of(idempotencyKey), TopUpMapper.toCommand(catId, request));

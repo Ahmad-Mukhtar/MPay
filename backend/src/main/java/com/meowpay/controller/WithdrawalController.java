@@ -36,7 +36,8 @@ public class WithdrawalController {
     @PostMapping
     public ResponseEntity<Object> withdraw(
             @PathVariable long catId,
-            @RequestHeader(name = ApiHeaders.IDEMPOTENCY_KEY, required = false) String idempotencyKey,
+            @IdempotencyKeyHeader @RequestHeader(name = ApiHeaders.IDEMPOTENCY_KEY, required = false)
+            String idempotencyKey,
             @Valid @RequestBody WithdrawalRequest request) {
         WithdrawalOutcome outcome = withdrawalService.withdraw(
                 IdempotencyKey.of(idempotencyKey), WithdrawalMapper.toCommand(catId, request));
