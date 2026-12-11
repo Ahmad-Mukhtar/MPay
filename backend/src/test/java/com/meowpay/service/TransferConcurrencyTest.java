@@ -120,7 +120,9 @@ class TransferConcurrencyTest extends IntegrationTest {
             }
             return outcomes;
         } finally {
+            // Wait for stragglers so a failing test cannot keep writing into the next test's data.
             pool.shutdownNow();
+            pool.awaitTermination(TIMEOUT_SECONDS, TimeUnit.SECONDS);
         }
     }
 
