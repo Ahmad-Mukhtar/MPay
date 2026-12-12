@@ -172,6 +172,23 @@ boundaries shift as new entries arrive at the top. Then:
 3. **jsdom has no `<dialog>` methods.** The test setup adds `showModal`/`close` stand-ins that
    only toggle `open` and fire `close`; the real behaviour was checked in the browser.
 
+## Phase 6: removing Flyway
+Ahmad asked for Flyway to be removed completely (the five migration files were already
+deleted in the working tree when the AI started). Hibernate's `ddl-auto: create/update` would
+have lost the CHECK constraints and the `ascii_bin` collations, so the AI folded V1–V5 into one
+`schema.sql` plus a `data.sql` seed, both run by Spring Boot on every startup and written to be
+safe to repeat. Then:
+
+1. **A test that reruns both scripts** on the test database after creating a cat and topping
+   it up: row counts, the new cat's balance and ledger reconciliation must be unchanged. 84
+   backend tests passed.
+2. **Checked with the real app** on a fresh database (five seeded cats, five OPENING entries,
+   no `flyway_schema_history`), then created a cat and restarted the backend: no duplicates,
+   no errors in the log.
+3. **A port clash, not a bug.** The verification stack's backend port 8081 was taken by
+   Ahmad's own `meowpay-adminer` container; the AI moved its stack to 8082 instead of touching
+   that container.
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or

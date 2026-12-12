@@ -38,7 +38,7 @@ What you can do in the UI:
               dto          request/response records; mapper converts entity → dto
               exception    ErrorCode, problem-details handler
                ▼
-            MySQL 8.4 / InnoDB (Flyway migrations V1–V5)
+            MySQL 8.4 / InnoDB (schema.sql + data.sql, run at startup)
               cats · transfers · top_ups · withdrawals · ledger_entries
 ```
 
@@ -60,8 +60,8 @@ The API is documented at **http://localhost:8080/swagger-ui.html** (OpenAPI JSON
 and takes a few minutes.
 
 Stop with `Ctrl+C`; `docker compose down -v` also deletes the database volume (resets the data).
-If you ran an earlier version of this repo, run `docker compose down -v` once first: the
-migrations changed before release, and Flyway refuses a database built from the old ones.
+A database created by an earlier, Flyway-based version of this repo has the same tables and
+keeps working; its leftover `flyway_schema_history` table is simply unused.
 
 ### Run for development (hot reload)
 
@@ -267,6 +267,15 @@ beyond that needs cursor pagination (see below).
 and an inert page behind it without a library. The form is mounted only while the dialog is
 open, so each opening starts empty.
 
+**Schema from `schema.sql`, no migration tool.** Spring Boot runs `schema.sql` and `data.sql`
+on every startup (`spring.sql.init.mode: always`). Every table is `CREATE TABLE IF NOT EXISTS`,
+with its indexes declared inline (MySQL has no `CREATE INDEX IF NOT EXISTS`), and the seed cats
+are inserted only into a database that has never had a cat. So a restart changes nothing, and a
+test reruns both scripts on a live database to prove it. Hibernate stays on `validate`, so an
+entity that drifts from the schema still stops startup. The trade-off: `schema.sql` cannot
+change a table that already exists. Changing the schema of a running database needs a
+hand-written `ALTER` or a migration tool again (see "What I'd do next").
+
 **MySQL everywhere, including tests (no H2).** The behaviour under test is InnoDB row
 locking, duplicate-key handling, collations and CHECK constraints; H2 emulates those
 differently. Testcontainers runs the same `mysql:8.4` as Compose. The test container keeps
@@ -307,18 +316,20 @@ The brief asks for one slice done carefully. Each of these is real work that wou
 
 ## What I'd do next
 
-1. Authentication, with the sender taken from the principal, and idempotency keys scoped per
+1. A schema migration tool (Flyway or Liquibase) as soon as the schema has to change on a
+   database that already holds data: `schema.sql` only creates what is missing.
+2. Authentication, with the sender taken from the principal, and idempotency keys scoped per
    client with an expiry window.
-2. Database-enforced append-only ledger: `REVOKE UPDATE, DELETE` for the app role, or a
+3. Database-enforced append-only ledger: `REVOKE UPDATE, DELETE` for the app role, or a
    trigger.
-3. A shorter `innodb_lock_wait_timeout` and a clear 503 + retry contract if a lock wait is
+4. A shorter `innodb_lock_wait_timeout` and a clear 503 + retry contract if a lock wait is
    too long.
-4. A scheduled reconciliation job that alerts if any `balance ≠ SUM(ledger)`.
-5. Top-ups and withdrawals backed by a funding account (the other side of each `TOP_UP` and
+5. A scheduled reconciliation job that alerts if any `balance ≠ SUM(ledger)`.
+6. Top-ups and withdrawals backed by a funding account (the other side of each `TOP_UP` and
    `WITHDRAWAL` entry) and a real payment provider, with per-cat and per-day limits.
-6. Cursor pagination for activity, metrics (transfer rate, declines, lock wait time) and an
+7. Cursor pagination for activity, metrics (transfer rate, declines, lock wait time) and an
    outbox for downstream events.
-7. A Playwright E2E test of the send flow, and a basic CI workflow running both test suites.
+8. A Playwright E2E test of the send flow, and a basic CI workflow running both test suites.
 
 ## AI usage
 
