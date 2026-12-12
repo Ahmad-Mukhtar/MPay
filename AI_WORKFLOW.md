@@ -229,6 +229,18 @@ dev, hidden in prod). It checked the runtime image before choosing the probe too
    one-off in this machine's older Docker (Engine 25.0.3, Compose 2.24.6), not the file.
 3. 90 backend tests passed (4 new health tests).
 
+## Phase 11: removing a cat gives its treats to another cat
+Ahmad pointed out that "Take out all treats, then remove" sends treats into the air, and
+asked for a transfer first. The confirm step now has a "Give treats to" picker and one button,
+"Send N treats and remove X", which sends an idempotent transfer and then deletes. An only cat
+cannot give its treats away, so the step explains that and offers only "Keep". Ahmad's large
+uncommitted backend refactor was in the working tree at the time, so the AI did not build or
+commit any of it, and did not test against his IntelliJ backend (that would have moved treats
+in his own data). It verified on a temporary git worktree of the last commit plus only the
+changed frontend files: a cat with 60 treats was given to Luna (250 → 310) and soft-deleted,
+the transfer was recorded, and every cat still reconciled with the ledger; checked at 1280 px
+and 390 px. 76 frontend tests passed.
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or

@@ -11,8 +11,8 @@ What you can do in the UI:
 - for the selected cat: **send treats** to another cat, **add treats**, or **take treats out**,
 - see success or a clear error, and the cat's activity, naming the jars involved ("Sent from
   Luna to Oliver", "Taken out of Luna's jar"; taken-out amounts in red, declines crossed out),
-- **remove a cat**: if its jar is not empty, the confirm step offers to take all treats out
-  first, then removes it.
+- **remove a cat**: if its jar is not empty, the confirm step asks which cat should get the
+  treats, sends them there, then removes it (an only cat must get a companion first).
 
 ## Architecture
 
@@ -267,8 +267,11 @@ pool so plain reads never take InnoDB gap locks.
   "total after = total before + top-ups − withdrawals".
 
 **Removing a cat is a soft delete, allowed only with an empty jar.** The server never
-destroys treats as a side effect of a delete; the UI makes the two steps explicit instead
-("Take out all N treats", then "Remove"). `deleted_at` is set and the
+moves treats as a side effect of a delete; the UI makes the two steps explicit instead: the
+user picks a cat to give the treats to, one button sends them as a normal idempotent transfer
+and then deletes. Treats stay in the system rather than being taken out. If the delete fails
+after the transfer (more treats arrived meanwhile), the treats already sent stay with the
+other cat and the user simply removes again. `deleted_at` is set and the
 row stays, so the ledger, transfers and other cats' activity keep pointing at a real cat and
 reconciliation still covers it. Refusing non-zero balances means no treats are ever stranded
 (a CHECK `deleted_at IS NULL OR balance = 0` backs this up). The delete locks the cat row
