@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { listCats } from './api/client'
 import { friendlyMessage } from './api/errorMessages'
 import type { Cat } from './api/types'
@@ -96,14 +96,15 @@ export default function App() {
           </div>
         )}
         {cat && (
-          <>
+          // One key for everything about the selected cat: switching cats resets the remove
+          // confirmation, the tabs (and any pending idempotency key) and the activity paging.
+          <Fragment key={cat.id}>
             <section className="cat-header" aria-label={`${cat.name}'s jar`}>
               <WalletTag cat={cat} />
-              <RemoveCatControl key={cat.id} cat={cat} onRemoved={handleRemoved} onSettled={handleSettled} />
+              <RemoveCatControl cat={cat} onRemoved={handleRemoved} onSettled={handleSettled} />
             </section>
             <div className="columns">
               <ActionTabs
-                key={cat.id}
                 label={`What ${cat.name} can do`}
                 tabs={[
                   {
@@ -119,9 +120,9 @@ export default function App() {
                   },
                 ]}
               />
-              <ActivityList key={cat.id} catId={cat.id} refreshToken={refreshToken} />
+              <ActivityList catId={cat.id} refreshToken={refreshToken} />
             </div>
-          </>
+          </Fragment>
         )}
       </main>
     )
