@@ -8,7 +8,7 @@ cats, see activity. Anything else goes into the README under "What I'd do next" 
 "just in case".
 
 ## Layout
-- `backend/` — Java 21, Spring Boot 3.5, Maven wrapper, MySQL 8.4 (schema from `src/main/resources/schema.sql`, seed from `data.sql`, both run at startup). Package-by-layer under `com.meowpay`: `controller`, `service` (+ `service/model`), `repository` (+ `projection`), `entity`, `dto/request`, `dto/response`, `mapper`, `exception`, `config`, `util`.
+- `backend/` — Java 21, Spring Boot 3.5, Maven wrapper, Flyway, MySQL 8.4. Package-by-layer under `com.meowpay`: `controller`, `service` (+ `service/model`), `repository` (+ `projection`), `entity`, `dto/request`, `dto/response`, `mapper`, `exception`, `config`, `util`.
 - `frontend/` — React + TypeScript (Vite), Vitest + Testing Library.
 - `docker-compose.yml` — MySQL + backend + frontend.
 
@@ -29,7 +29,7 @@ cats, see activity. Anything else goes into the README under "What I'd do next" 
 - `transfers`, `top_ups`, `withdrawals` and `ledger_entries` are append-only: no update/delete code paths. Cats are soft-deleted, and only with a zero balance.
 - Invariant: for every cat, `balance = SUM(ledger_entries.amount)`. Tests reconcile it.
 - Idempotency-key columns use `ascii_bin`; MySQL's default collation is case-insensitive.
-- There is no migration tool. `schema.sql` and `data.sql` run on every startup and must stay safe to repeat: `CREATE TABLE IF NOT EXISTS` with indexes inline, seed only an empty `cats` table. They cannot change an existing table: a schema change to a database with data needs an explicit `ALTER` (or bringing a migration tool back).
+- Migrations are append-only once released: add a new `V<n>__*.sql`, never edit an old one.
 - Controllers stay thin: map DTOs, delegate to services. Entities never leave the service layer.
 - Errors go through the global `@RestControllerAdvice` as `ProblemDetail` with a stable `code`.
 - Constructor injection only. No dead code, TODOs or commented-out code.
