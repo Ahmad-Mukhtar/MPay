@@ -1,0 +1,132 @@
+# Production deployment. Images are built and pushed by CI, never built on the server.
+#
+#   cp .env.example .env    # fill in real values; .env is gitignored
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d
+#
+# Only the frontend publishes a port. Put a TLS-terminating proxy or load balancer in front
+# of it (443 -> 80). The database is reachable only by the backend, and the backend only
+# through the frontend's /api/ proxy, so /actuator is never public.
+
+name: meowpay
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: mysql:8.4.3 # pinned; bump deliberately after testing
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: meowpay
+      MYSQL_USER: ${DB_USERNAME:?DB_USERNAME is required}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is required}
+    # No "ports": the database is reachable only from the internal network.
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - internal
+    healthcheck:
+      # TCP on purpose: during first-run initialisation MySQL runs a temporary server with
+      # networking disabled, and a socket ping would report healthy too early.
+      # $$ is expanded inside the container, so the password never appears in this file.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      # The first start initialises the data directory, which took over two minutes on a
+      # slow disk in testing. Failures during start_period do not count, and the check still
+      # passes as soon as MySQL is up, so a generous value costs nothing.
+      start_period: 180s
+    stop_grace_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    logging: *default-logging
+
+  backend:
+    image: ${REGISTRY:?REGISTRY is required}/meowpay-backend:${TAG:?TAG is required}
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # The database already exists (created by the db container), so no createDatabaseIfNotExist.
+      DB_URL: jdbc:mysql://db:3306/meowpay
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      # Size the heap from the container limit instead of the host's RAM.
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
+    # No "ports": only the frontend (reverse proxy) reaches the API.
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+      - edge
+    healthcheck:
+      # Readiness includes the database: healthy means able to serve requests. curl -f fails
+      # on the 503 that Spring returns when a check is DOWN.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/actuator/health/readiness"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    read_only: true
+    tmpfs:
+      # Tomcat's work directory; the rest of the filesystem is read-only.
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+          cpus: "1.0"
+    # Spring Boot shuts down gracefully: in-flight requests finish before the JVM exits.
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  frontend:
+    image: ${REGISTRY:?REGISTRY is required}/meowpay-frontend:${TAG:?TAG is required}
+    restart: unless-stopped
+    ports:
+      # Put a TLS-terminating proxy / load balancer in front of this (443 -> 80).
+      - "${HTTP_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - edge
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    read_only: true
+    tmpfs:
+      # nginx writes its pid file and proxy buffers here; the rest is read-only.
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging: *default-logging
+
+networks:
+  internal:
+    internal: true # db <-> backend only; no outbound or inbound internet
+  edge: {}
+
+volumes:
+  db-data:
