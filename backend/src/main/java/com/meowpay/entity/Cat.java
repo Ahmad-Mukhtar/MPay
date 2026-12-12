@@ -6,22 +6,28 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import org.hibernate.annotations.Check;
 
 import java.time.Instant;
 
 /**
  * A cat's wallet. {@code balance} is a whole number of treats; treats are indivisible, so a
- * {@code long} is exact and needs no rounding rules.
+ * {@code long} is exact and needs no rounding rules. Hibernate creates the table from this class;
+ * the CHECK constraints repeat the domain rules so the database refuses an impossible state
+ * even if a bug slips past the code. Deleted names stay reserved by the unique key.
  */
 @Entity
-@Table(name = "cats")
+@Table(name = "cats", uniqueConstraints = @UniqueConstraint(name = "uq_cats_name", columnNames = "name"))
+@Check(name = "chk_cats_balance_non_negative", constraints = "balance >= 0")
+@Check(name = "chk_cats_deleted_empty", constraints = "deleted_at IS NULL OR balance = 0")
 public class Cat {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, length = 50)
     private String name;
 
     @Column(nullable = false)

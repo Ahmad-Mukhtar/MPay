@@ -5,10 +5,17 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -22,7 +29,18 @@ import java.util.UUID;
  */
 @Entity
 @Immutable
-@Table(name = "transfers")
+@Table(name = "transfers",
+        uniqueConstraints = @UniqueConstraint(name = "uq_transfers_idempotency_key", columnNames = "idempotency_key"),
+        // History is read per cat, newest first, from either side of the transfer.
+        indexes = {
+                @Index(name = "idx_transfers_from_created", columnList = "from_cat_id, created_at"),
+                @Index(name = "idx_transfers_to_created", columnList = "to_cat_id, created_at")
+        })
+@Check(name = "chk_transfers_amount_positive", constraints = "amount > 0")
+@Check(name = "chk_transfers_not_self", constraints = "from_cat_id <> to_cat_id")
+@Check(name = "chk_transfers_failure_code", constraints = """
+        (status = 'COMPLETED' AND failure_code IS NULL)
+        OR (status = 'DECLINED' AND failure_code IS NOT NULL)""")
 public class Transfer {
 
     @Id
@@ -31,10 +49,10 @@ public class Transfer {
     @Column(length = 36)
     private UUID id;
 
-    @Column(name = "idempotency_key", nullable = false, unique = true)
+    @Column(name = "idempotency_key", nullable = false, columnDefinition = IdempotencyColumns.KEY)
     private String idempotencyKey;
 
-    @Column(name = "request_hash", nullable = false)
+    @Column(name = "request_hash", nullable = false, columnDefinition = IdempotencyColumns.HASH)
     private String requestHash;
 
     @Column(name = "from_cat_id", nullable = false)
@@ -42,6 +60,17 @@ public class Transfer {
 
     @Column(name = "to_cat_id", nullable = false)
     private long toCatId;
+
+    // Read-only and never loaded: they exist so Hibernate creates the foreign keys to cats.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "from_cat_id", insertable = false, updatable = false,
+            foreignKey = @ForeignKey(name = "fk_transfers_from_cat"))
+    private Cat fromCat;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "to_cat_id", insertable = false, updatable = false,
+            foreignKey = @ForeignKey(name = "fk_transfers_to_cat"))
+    private Cat toCat;
 
     @Column(nullable = false)
     private long amount;
