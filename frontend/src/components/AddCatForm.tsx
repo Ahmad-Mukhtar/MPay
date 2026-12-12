@@ -1,15 +1,15 @@
-import { useId, useState, type FormEvent } from "react";
-import { createCat } from "../api/client";
-import { friendlyMessage } from "../api/errorMessages";
-import type { Cat } from "../api/types";
+import { useId, useState, type FormEvent } from 'react'
+import { createCat } from '../api/client'
+import { friendlyMessage } from '../api/errorMessages'
+import type { Cat } from '../api/types'
 
-const MAX_NAME_LENGTH = 50;
+const MAX_NAME_LENGTH = 50
 
 interface Props {
   /** Called with the new cat so the page can select it. */
-  onCreated: (cat: Cat) => void;
-  onCancel: () => void;
-  create?: typeof createCat;
+  onCreated: (cat: Cat) => void
+  onCancel: () => void
+  create?: typeof createCat
 }
 
 /**
@@ -17,31 +17,31 @@ interface Props {
  * second cat; it gets CAT_NAME_TAKEN, and the reloaded list shows the cat was created.
  */
 export function AddCatForm({ onCreated, onCancel, create = createCat }: Props) {
-  const [name, setName] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const id = useId();
+  const [name, setName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const id = useId()
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+    event.preventDefault()
     if (saving) {
-      return;
+      return
     }
-    const trimmed = name.trim();
-    if (trimmed === "") {
-      setError("Give the cat a name.");
-      return;
+    const trimmed = name.trim()
+    if (trimmed === '') {
+      setError('Give the cat a name.')
+      return
     }
-    setSaving(true);
-    setError(null);
+    setSaving(true)
+    setError(null)
     try {
-      const cat = await create(trimmed);
-      setName("");
-      onCreated(cat);
+      const cat = await create(trimmed)
+      setName('')
+      onCreated(cat)
     } catch (caught) {
-      setError(friendlyMessage(caught));
+      setError(friendlyMessage(caught))
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
   }
 
@@ -73,13 +73,13 @@ export function AddCatForm({ onCreated, onCancel, create = createCat }: Props) {
             Cancel
           </button>
           <button type="submit" disabled={saving}>
-            {saving ? "Adding…" : "Add cat"}
+            {saving ? 'Adding…' : 'Add cat'}
           </button>
         </div>
         <p className="status status-error" role="alert">
-          {error ?? ""}
+          {error ?? ''}
         </p>
       </form>
     </>
-  );
+  )
 }
