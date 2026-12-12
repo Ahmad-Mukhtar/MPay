@@ -12,15 +12,18 @@ spring:
       # constraints, so READ COMMITTED is enough and keeps lock footprints small.
       transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
-    # Hibernate creates the schema from the entities (tables, keys, indexes, CHECK constraints)
-    # and adds missing tables and columns on later starts. It never drops or alters an existing
-    # column, so changing one on a database that holds data needs an explicit ALTER.
+    # schema.sql owns the schema; Hibernate only checks that entities match it.
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
     properties:
       # Store and read every timestamp in UTC, whatever the server or JVM time zone is.
       hibernate.jdbc.time_zone: UTC
+  sql:
+    init:
+      # Run schema.sql and data.sql on every startup, also against MySQL (by default Spring
+      # Boot runs them only for embedded databases). Both scripts are safe to repeat.
+      mode: always
   jackson:
     # Money input must be exact: reject 1.5 or "100" for a long instead of silently
     # truncating or coercing them.
