@@ -76,7 +76,7 @@ describe('ActivityList', () => {
       name: 'Activity entries',
     })
     expect(within(region).getAllByRole('listitem')).toHaveLength(20)
-    await user.click(screen.getByRole('button', { name: 'Show older activity' }))
+    await user.click(screen.getByRole('button', { name: 'Show older history' }))
 
     expect(await within(region).findAllByRole('listitem')).toHaveLength(25)
     expect(fetch.mock.lastCall?.[0]).toContain('limit=40')

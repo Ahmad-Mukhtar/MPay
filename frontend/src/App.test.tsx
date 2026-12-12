@@ -36,6 +36,6 @@ describe('App', () => {
 
     expect(await screen.findByRole('tablist', { name: 'What Oliver can do' })).toBeInTheDocument()
     expect(screen.getAllByRole('tablist')).toHaveLength(1)
-    expect(screen.getAllByRole('heading', { name: 'Recent activity' })).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { name: 'Recent History' })).toHaveLength(1)
   })
 })

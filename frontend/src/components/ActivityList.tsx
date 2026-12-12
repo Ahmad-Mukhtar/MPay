@@ -45,11 +45,11 @@ export function ActivityList({ catId, refreshToken }: Props) {
 
   return (
     <section className="history" aria-labelledby="history-heading" aria-busy={state.kind === 'loading'}>
-      <h2 id="history-heading">Recent activity</h2>
-      {state.kind === 'loading' && <p className="muted">Loading activity…</p>}
+      <h2 id="history-heading">Recent History</h2>
+      {state.kind === 'loading' && <p className="muted">Loading history…</p>}
       {state.kind === 'error' && <p role="alert" className="status status-error">{state.message}</p>}
       {state.kind === 'loaded' && state.items.length === 0 && (
-        <p className="muted">No activity yet. Add treats or send some to get started.</p>
+        <p className="muted">No History yet. Add treats or send some to get started.</p>
       )}
       {state.kind === 'loaded' && state.items.length > 0 && (
         // Focusable so keyboard users can scroll the list on its own.
@@ -66,7 +66,7 @@ export function ActivityList({ catId, refreshToken }: Props) {
               disabled={loadingOlder}
               onClick={() => setLimit((current) => Math.min(current + PAGE_SIZE, MAX_ITEMS))}
             >
-              {loadingOlder ? 'Loading…' : 'Show older activity'}
+              {loadingOlder ? 'Loading…' : 'Show older history'}
             </button>
           )}
         </div>
