@@ -208,6 +208,27 @@ Verified: 86 backend tests (4 new profile tests); with the jar, prod without set
 to start, prod with settings served the API, returned 404 for the docs and logged JSON, and dev
 recreated a dropped database and Flyway rebuilt it.
 
+## Phase 10: Actuator health checks and a production compose file
+Ahmad asked for Actuator, a working health check and a production-ready
+`docker-compose.prod.yml` (his own draft, which the AI had flagged: a missing `x-logging`
+block made it invalid, and its health check needed Actuator). The AI added Actuator exposing
+health only, with liveness/readiness probes (readiness includes the database; details shown in
+dev, hidden in prod). It checked the runtime image before choosing the probe tool: it has
+`curl`. In the compose file it restored the logging block, switched the health check to
+`curl -f` on readiness, made the frontend read-only too, and added `.env.example`. Then:
+
+1. **Ran the production file for real** with locally built images on a spare port: all three
+   services healthy; the app and API worked through nginx; `/actuator` and `/v3/api-docs`
+   were not reachable from outside; the database and backend published no ports; the
+   frontend's filesystem was read-only and the database network had no internet access.
+2. **Two problems found by running it.** The first start of MySQL spent over two minutes
+   initialising on Docker Desktop's disk, longer than the health check's grace period plus
+   retries; `start_period` went to 180s, which only stops early failures from counting. And
+   on that first run the backend container was attached only to the internal network, so
+   nginx could not resolve it; recreating the stack attached both networks, so it was a
+   one-off in this machine's older Docker (Engine 25.0.3, Compose 2.24.6), not the file.
+3. 90 backend tests passed (4 new health tests).
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or

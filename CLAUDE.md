@@ -22,6 +22,8 @@ cats, see activity. Anything else goes into the README under "What I'd do next" 
 | Frontend tests / build | `cd frontend && npm test && npm run build` |
 | Whole app | `docker compose up --build` |
 | API docs (backend running) | http://localhost:8080/swagger-ui.html |
+| Health (backend running) | http://localhost:8080/actuator/health/readiness |
+| Production | `cp .env.example .env`, then `docker compose -f docker-compose.prod.yml --env-file .env up -d` |
 
 ## Rules
 - Money is `long` minor units ("treats"). Never `double`/`float`/`BigDecimal` for treats.

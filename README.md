@@ -90,6 +90,26 @@ differences are in `application-dev.yml` and `application-prod.yml`.
 | Dropped `meowpay` database | recreated on connect (`createDatabaseIfNotExist=true`), then rebuilt by Flyway | never created; the database must exist |
 | API docs and Swagger UI | on | off (404) |
 | Logs | readable console text | one JSON object per line (ECS) |
+| Health (`/actuator/health`, `/liveness`, `/readiness`) | status and details | status only (UP/DOWN) |
+
+Readiness includes the database, so "ready" means able to serve requests. Actuator exposes
+only health, and nginx forwards only `/api/`, so `/actuator` is never reachable from outside.
+
+### Deploy to production
+
+`docker-compose.prod.yml` runs prebuilt images from a registry (CI builds and pushes them):
+
+```bash
+cp .env.example .env        # registry, tag and long random passwords; .env is gitignored
+docker compose -f docker-compose.prod.yml --env-file .env up -d
+```
+
+Only the frontend publishes a port (`HTTP_PORT`, default 80); put a TLS-terminating proxy or
+load balancer in front of it. The database sits on an internal network with no internet access
+and no published port. Every service has a health check (the backend's calls the readiness
+probe), restarts on failure, has memory limits and rotated logs. The backend and frontend run
+with read-only filesystems, and the backend as a non-root user with all capabilities dropped.
+Startup is ordered by health: database, then backend, then frontend.
 
 
 ### Run the tests
