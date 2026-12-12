@@ -119,7 +119,7 @@ export default function App() {
                   },
                 ]}
               />
-              <ActivityList catId={cat.id} refreshToken={refreshToken} />
+              <ActivityList key={cat.id} catId={cat.id} refreshToken={refreshToken} />
             </div>
           </>
         )}

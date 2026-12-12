@@ -4,12 +4,14 @@ import { friendlyMessage } from '../api/errorMessages'
 import type { ActivityItem } from '../api/types'
 import { formatTreats } from '../lib/treats'
 
-const ACTIVITY_LIMIT = 20
+const PAGE_SIZE = 20
+// The API's own cap on one activity request.
+const MAX_ITEMS = 100
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 type ActivityState =
   | { kind: 'loading' }
-  | { kind: 'loaded'; items: ActivityItem[] }
+  | { kind: 'loaded'; items: ActivityItem[]; limit: number }
   | { kind: 'error'; message: string }
 
 interface Props {
@@ -18,18 +20,28 @@ interface Props {
   refreshToken: number
 }
 
+/**
+ * The newest entries, in a list that scrolls inside the panel (about seven rows tall) so a busy
+ * cat never makes the page long. "Show older" asks for the next 20, up to the API's cap.
+ */
+
 export function ActivityList({ catId, refreshToken }: Props) {
   const [state, setState] = useState<ActivityState>({ kind: 'loading' })
+  const [limit, setLimit] = useState(PAGE_SIZE)
 
   useEffect(() => {
     let cancelled = false
-    getActivity(catId, ACTIVITY_LIMIT)
-      .then((items) => !cancelled && setState({ kind: 'loaded', items }))
+    getActivity(catId, limit)
+      .then((items) => !cancelled && setState({ kind: 'loaded', items, limit }))
       .catch((error: unknown) => !cancelled && setState({ kind: 'error', message: friendlyMessage(error) }))
     return () => {
       cancelled = true
     }
-  }, [catId, refreshToken])
+  }, [catId, refreshToken, limit])
+
+  // A full page means there may be older entries; a short one means this is all of them.
+  const mayHaveOlder = state.kind === 'loaded' && state.items.length === state.limit && limit < MAX_ITEMS
+  const loadingOlder = state.kind === 'loaded' && state.limit !== limit
 
   return (
     <section className="history" aria-labelledby="history-heading" aria-busy={state.kind === 'loading'}>
@@ -40,11 +52,24 @@ export function ActivityList({ catId, refreshToken }: Props) {
         <p className="muted">No activity yet. Add treats or send some to get started.</p>
       )}
       {state.kind === 'loaded' && state.items.length > 0 && (
-        <ul className="history-list">
-          {state.items.map((item) => (
-            <ActivityRow key={item.id} item={item} catId={catId} />
-          ))}
-        </ul>
+        // Focusable so keyboard users can scroll the list on its own.
+        <div className="history-scroll" role="region" aria-label="Activity entries" tabIndex={0}>
+          <ul className="history-list">
+            {state.items.map((item) => (
+              <ActivityRow key={item.id} item={item} catId={catId} />
+            ))}
+          </ul>
+          {(mayHaveOlder || loadingOlder) && (
+            <button
+              type="button"
+              className="button-quiet history-more"
+              disabled={loadingOlder}
+              onClick={() => setLimit((current) => Math.min(current + PAGE_SIZE, MAX_ITEMS))}
+            >
+              {loadingOlder ? 'Loading…' : 'Show older activity'}
+            </button>
+          )}
+        </div>
       )}
     </section>
   )
@@ -54,7 +79,7 @@ function ActivityRow({ item, catId }: { item: ActivityItem; catId: number }) {
   // Treats leave this cat's jar when it sends a transfer or a withdrawal takes them out.
   const outgoing = item.type === 'WITHDRAWAL' || (item.type === 'TRANSFER' && item.fromCatId === catId)
   const declined = item.status === 'DECLINED'
-  const description = describe(item, outgoing)
+  const description = describe(item)
   const sign = declined ? '' : outgoing ? '−' : '+'
 
   return (
@@ -74,13 +99,13 @@ function ActivityRow({ item, catId }: { item: ActivityItem; catId: number }) {
   )
 }
 
-function describe(item: ActivityItem, outgoing: boolean): string {
+function describe(item: ActivityItem): string {
   switch (item.type) {
     case 'TOP_UP':
-      return 'Treats added'
+      return `Added to ${item.toCatName}'s jar`
     case 'WITHDRAWAL':
-      return 'Treats taken out'
+      return `Taken out of ${item.fromCatName}'s jar`
     case 'TRANSFER':
-      return outgoing ? `Sent to ${item.toCatName}` : `From ${item.fromCatName}`
+      return `Sent from ${item.fromCatName} to ${item.toCatName}`
   }
 }
