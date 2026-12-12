@@ -1,6 +1,6 @@
 # CLAUDE.md — MeowPay "Send Treats" slice
 
-Conventions and commands for AI agents (and humans) working in this repo.
+Conventions and commands for AI agents working on this repo.
 
 ## Scope guard
 A small vertical slice: create and remove cats, add and take out treats, send treats between
@@ -13,17 +13,16 @@ cats, see activity. Anything else goes into the README under "What I'd do next" 
 - `docker-compose.yml` — MySQL + backend + frontend.
 
 ## Commands
-| What | Command (run from repo root unless noted) |
-|---|---|
-| Start DB only | `docker compose up -d db` |
-| Run backend | `cd backend && ./mvnw spring-boot:run` |
-| Backend tests (needs Docker for Testcontainers) | `cd backend && ./mvnw verify` |
-| Run frontend dev server | `cd frontend && npm ci && npm run dev` |
-| Frontend tests / build | `cd frontend && npm test && npm run build` |
-| Whole app | `docker compose up --build` |
-| API docs (backend running) | http://localhost:8080/swagger-ui.html |
-| Health (backend running) | http://localhost:8080/actuator/health/readiness |
-| Production | `cp .env.example .env`, then `docker compose -f docker-compose.prod.yml --env-file .env up -d` |
+| What | Command (run from repo root unless noted)                                                 |
+|---|-------------------------------------------------------------------------------------------|
+| Start DB only | `docker compose up -d db`                                                                 |
+| Run backend | `cd backend && ./mvnw spring-boot:run`                                                    |
+| Backend tests (needs Docker for Testcontainers) | `cd backend && ./mvnw verify`                                                             |
+| Run frontend dev server | `cd frontend && npm ci && npm run dev`                                                    |
+| Frontend tests / build | `cd frontend && npm test && npm run build`                                                |
+| Whole app | `docker compose up --build`                                                               |
+| API docs (backend running) | http://localhost:8080/swagger-ui.html                                                     |
+| Production | `cp .env.prod`, then `docker compose -f docker-compose.prod.yml --env-file .env up -d` |
 
 ## Rules
 - Money is `long` minor units ("treats"). Never `double`/`float`/`BigDecimal` for treats.
@@ -36,6 +35,4 @@ cats, see activity. Anything else goes into the README under "What I'd do next" 
 - Errors go through the global `@RestControllerAdvice` as `ProblemDetail` with a stable `code`.
 - Profiles: `dev` is the default (local defaults, recreates a dropped database, Swagger on); `prod` needs `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, never creates the database, hides API docs and logs JSON. Shared settings stay in `application.yml`; only real differences go in `application-dev.yml` / `application-prod.yml`.
 - Constructor injection only. No dead code, TODOs or commented-out code.
-- Comments explain *why*, not *what*.
-- Commits: small, conventional (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), never squashed.
 - Never claim something works without running the build/tests. Gate commits on the real exit code (`&&`), never on output piped through `grep`.
