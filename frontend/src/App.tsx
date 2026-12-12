@@ -75,7 +75,6 @@ export default function App() {
       )
     }
     const { cats } = catsState
-    // Falls back to the first cat when nothing is selected or the selected cat was removed.
     const cat = cats.find((candidate) => candidate.id === selectedId) ?? cats[0]
     return (
       <main className="workspace">
@@ -96,8 +95,7 @@ export default function App() {
           </div>
         )}
         {cat && (
-          // One key for everything about the selected cat: switching cats resets the remove
-          // confirmation, the tabs (and any pending idempotency key) and the activity paging.
+
           <Fragment key={cat.id}>
             <section className="cat-header" aria-label={`${cat.name}'s jar`}>
               <WalletTag cat={cat} />

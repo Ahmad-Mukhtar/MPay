@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { AddCatDialog } from './AddCatDialog'
+import { AddCatDialog } from '../components/AddCatDialog'
 
 function Harness({ onCreated = vi.fn() }: { onCreated?: () => void }) {
   const [open, setOpen] = useState(false)

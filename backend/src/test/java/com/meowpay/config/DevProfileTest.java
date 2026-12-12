@@ -7,7 +7,6 @@ import org.springframework.core.env.Environment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Without an explicit profile the app runs as dev, which recreates a dropped database. */
 class DevProfileTest extends IntegrationTest {
 
     @Autowired

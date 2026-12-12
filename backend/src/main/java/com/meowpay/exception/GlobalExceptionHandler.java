@@ -19,11 +19,6 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import java.util.List;
 import java.util.Map;
 
-/**
- * Every error leaves the API as an RFC 9457 problem-details body with one extra property,
- * {@code code} (see {@link ErrorCode}). Extending {@link ResponseEntityExceptionHandler} means
- * Spring MVC's own errors (405, 415, unreadable JSON, ...) get the same shape for free.
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -43,7 +38,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> handleUnexpected(Exception ex) {
-        // The only place stack traces are logged; the client gets no internals.
         log.error("Unhandled exception", ex);
         return problem(ErrorCode.INTERNAL_ERROR, "Something went wrong. Please try again.");
     }
@@ -74,7 +68,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(ErrorCode.MALFORMED_REQUEST.status()).headers(headers).body(body);
     }
 
-    /** Remaining Spring MVC errors keep their status and get a generic code. */
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
             Exception ex, @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, type createCat } from '../api/client'
-import { AddCatForm } from './AddCatForm'
+import { AddCatForm } from '../components/AddCatForm'
 
 type Create = typeof createCat
 

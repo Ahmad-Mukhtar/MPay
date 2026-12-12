@@ -3,7 +3,7 @@ package com.meowpay.mapper;
 import com.meowpay.dto.request.WithdrawalRequest;
 import com.meowpay.dto.response.WithdrawalResponse;
 import com.meowpay.entity.Withdrawal;
-import com.meowpay.service.model.WithdrawalCommand;
+import com.meowpay.util.WithdrawalCommand;
 
 public final class WithdrawalMapper {
 

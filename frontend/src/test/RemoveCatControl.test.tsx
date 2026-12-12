@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NETWORK_ERROR, type deleteCat, type sendTransfer } from '../api/client'
 import type { Cat, Transfer } from '../api/types'
-import { RemoveCatControl } from './RemoveCatControl'
+import { RemoveCatControl } from '../components/RemoveCatControl'
 
 type Remove = typeof deleteCat
 type Send = typeof sendTransfer

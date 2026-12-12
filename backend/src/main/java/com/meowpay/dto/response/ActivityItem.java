@@ -7,11 +7,7 @@ import com.meowpay.exception.ErrorCode;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * One line of a cat's activity, with names so the UI needs no extra lookups. A top-up has only
- * a receiving cat ({@code to*}) and is always COMPLETED; a withdrawal has only a giving cat
- * ({@code from*}) and can be DECLINED like a transfer. Absent fields are omitted.
- */
+
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ActivityItem(
         ActivityType type,

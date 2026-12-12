@@ -13,7 +13,6 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Audit record of treats added to a cat. Written once, never changed; also the idempotency store. */
 @Entity
 @Immutable
 @Table(name = "top_ups")

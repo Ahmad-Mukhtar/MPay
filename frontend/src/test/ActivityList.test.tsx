@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ActivityItem } from '../api/types'
-import { ActivityList } from './ActivityList'
+import { ActivityList } from '../components/ActivityList'
 
 const items: ActivityItem[] = [
   { type: 'WITHDRAWAL', id: 'w2', fromCatId: 1, fromCatName: 'Luna', amount: 900, status: 'DECLINED', failureCode: 'INSUFFICIENT_FUNDS', createdAt: '2026-01-05T00:00:00Z' },

@@ -1,8 +1,5 @@
-# Production: no defaults, nothing created on the fly, nothing extra exposed.
 spring:
   datasource:
-    # Required: the app does not start without them. The database must already exist; the
-    # app's account should not be allowed to create one.
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
@@ -10,10 +7,8 @@ spring:
 management:
   endpoint:
     health:
-      # Status only (UP/DOWN); component details would reveal the database setup.
       show-details: never
 
-# The API description and Swagger UI are for development; production does not publish them.
 springdoc:
   api-docs:
     enabled: false
@@ -23,5 +18,4 @@ springdoc:
 logging:
   structured:
     format:
-      # One JSON object per line (Elastic Common Schema), ready for a log collector.
       console: ecs

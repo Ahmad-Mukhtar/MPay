@@ -6,7 +6,6 @@ import com.meowpay.exception.ErrorCode;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A transfer joined with both cats' names (deleted cats included), read for the activity feed. */
 public record TransferActivityRow(
         UUID id,
         long fromCatId,

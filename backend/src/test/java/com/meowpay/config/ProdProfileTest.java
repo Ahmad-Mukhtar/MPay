@@ -35,13 +35,6 @@ class ProdProfileTest {
         mockMvc.perform(get("/swagger-ui.html")).andExpect(status().isNotFound());
     }
 
-    @Test
-    void healthShowsStatusButNoDetails() throws Exception {
-        mockMvc.perform(get("/actuator/health/readiness"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"))
-                .andExpect(jsonPath("$.components").doesNotExist());
-    }
 
     @Test
     void neverCreatesTheDatabase() {

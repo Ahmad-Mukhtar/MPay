@@ -1,5 +1,6 @@
-package com.meowpay.controller;
+package com.meowpay.api.annotation;
 
+import com.meowpay.common.ApiHeaders;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 
@@ -17,5 +18,5 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Parameter(in = ParameterIn.HEADER, name = ApiHeaders.IDEMPOTENCY_KEY, required = true,
         description = "Unique per user action, 1-64 printable ASCII characters. Resend the same key to retry safely.")
-@interface IdempotencyKeyHeader {
+public @interface IdempotencyKeyHeader {
 }

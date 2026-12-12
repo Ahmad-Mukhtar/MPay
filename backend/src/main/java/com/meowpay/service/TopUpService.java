@@ -2,9 +2,9 @@ package com.meowpay.service;
 
 import com.meowpay.dto.response.TopUpResponse;
 import com.meowpay.exception.MeowPayException;
-import com.meowpay.service.model.IdempotencyKey;
-import com.meowpay.service.model.TopUpCommand;
-import com.meowpay.service.model.TopUpOutcome;
+import com.meowpay.util.IdempotencyKey;
+import com.meowpay.util.TopUpCommand;
+import com.meowpay.util.TopUpOutcome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -20,7 +20,6 @@ public class TopUpService {
         this.processor = processor;
     }
 
-    /** Not transactional, for the same reasons as {@link TransferService#transfer}. */
     public TopUpOutcome topUp(IdempotencyKey key, TopUpCommand command) {
         try {
             TopUpOutcome outcome = IdempotencyRaceRecovery.run(

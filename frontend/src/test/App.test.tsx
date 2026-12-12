@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import App from './App'
-import type { Cat } from './api/types'
+import App from '../App'
+import type { Cat } from '../api/types'
 
 const cats: Cat[] = [
   { id: 1, name: 'Luna', balance: 250 },

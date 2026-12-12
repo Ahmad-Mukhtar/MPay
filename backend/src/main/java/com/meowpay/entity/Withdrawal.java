@@ -16,10 +16,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Audit record of treats taken out of a cat's jar, completed or declined. Written once, never
- * changed; also the idempotency store.
- */
+
 @Entity
 @Immutable
 @Table(name = "withdrawals")

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { ActionTabs } from './ActionTabs'
+import { ActionTabs } from '../components/ActionTabs'
 
 const tabs = [
   { id: 'send', label: 'Send', content: <input aria-label="send field" /> },

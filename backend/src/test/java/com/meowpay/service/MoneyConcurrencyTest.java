@@ -1,11 +1,11 @@
 package com.meowpay.service;
 
 import com.meowpay.exception.MeowPayException;
-import com.meowpay.service.model.IdempotencyKey;
-import com.meowpay.service.model.TopUpCommand;
-import com.meowpay.service.model.WithdrawalCommand;
-import com.meowpay.service.model.TransferCommand;
-import com.meowpay.service.model.TransferOutcome;
+import com.meowpay.util.IdempotencyKey;
+import com.meowpay.util.TopUpCommand;
+import com.meowpay.util.WithdrawalCommand;
+import com.meowpay.util.TransferCommand;
+import com.meowpay.util.TransferOutcome;
 import com.meowpay.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,11 +28,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Fires many transfers, top-ups and deletes at the real services from parallel threads. If
- * locking were wrong we would see lost updates (treats created or destroyed), negative balances,
- * treats stranded on a deleted cat, or deadlock errors.
- */
+
 class MoneyConcurrencyTest extends IntegrationTest {
 
     private static final int THREADS = 16;
@@ -183,11 +179,7 @@ class MoneyConcurrencyTest extends IntegrationTest {
         assertBalancesReconcileWithLedger();
     }
 
-    /**
-     * Holds a top-up to an empty cat open (cat row locked, balance credited, not yet committed),
-     * then deletes the cat. The delete must wait for the lock and then see the committed balance;
-     * a delete that read the balance without the lock would see 0 and strand the treat.
-     */
+
     @Test
     void deleteWaitsForInFlightTopUpAndThenRefuses() throws Exception {
         long target = createCat("Pending");
@@ -219,11 +211,7 @@ class MoneyConcurrencyTest extends IntegrationTest {
         assertBalancesReconcileWithLedger();
     }
 
-    /**
-     * Polls InnoDB until some transaction is blocked on a row lock. Reading innodb_trx needs the
-     * PROCESS privilege, which the application user rightly lacks, so this uses the container's
-     * root account (Testcontainers gives root the same test password).
-     */
+
     private void awaitLockWait() throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
         try (Connection root = DriverManager.getConnection(mysql.getJdbcUrl(), "root", mysql.getPassword());
@@ -260,7 +248,6 @@ class MoneyConcurrencyTest extends IntegrationTest {
         }
     }
 
-    /** Releases every task at the same moment and fails on any unexpected exception. */
     private <T> List<T> runAllAtOnce(List<? extends Callable<? extends T>> tasks) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(THREADS);
         CountDownLatch start = new CountDownLatch(1);

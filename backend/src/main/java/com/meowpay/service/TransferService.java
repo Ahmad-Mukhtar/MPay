@@ -2,9 +2,9 @@ package com.meowpay.service;
 
 import com.meowpay.dto.response.TransferResponse;
 import com.meowpay.exception.MeowPayException;
-import com.meowpay.service.model.IdempotencyKey;
-import com.meowpay.service.model.TransferCommand;
-import com.meowpay.service.model.TransferOutcome;
+import com.meowpay.util.IdempotencyKey;
+import com.meowpay.util.TransferCommand;
+import com.meowpay.util.TransferOutcome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -20,11 +20,7 @@ public class TransferService {
         this.processor = processor;
     }
 
-    /**
-     * Deliberately not transactional: the transaction lives in {@link TransferProcessor}, so this
-     * method can recover after that transaction has rolled back, and it only logs outcomes that
-     * have actually been committed.
-     */
+
     public TransferOutcome transfer(IdempotencyKey key, TransferCommand command) {
         try {
             TransferOutcome outcome = processWithRaceRecovery(key, command);
@@ -47,7 +43,6 @@ public class TransferService {
                 () -> processor.findPrevious(key, command));
     }
 
-    /** Ids and amounts only: enough to trace a transfer, nothing a log reader should not see. */
     private static void logOutcome(TransferOutcome outcome) {
         TransferResponse transfer = outcome.transfer();
         log.atInfo()

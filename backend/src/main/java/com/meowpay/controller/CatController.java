@@ -42,7 +42,6 @@ public class CatController {
         return catService.createCat(request.name());
     }
 
-    /** Soft delete; only allowed when the cat has no treats left. */
     @DeleteMapping("/{catId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCat(@PathVariable long catId) {

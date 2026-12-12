@@ -7,7 +7,6 @@ import java.util.HexFormat;
 import java.util.stream.Collectors;
 import java.util.stream.LongStream;
 
-/** SHA-256 (hex) of a request's fields, used to detect an idempotency key reused for a different payload. */
 public final class RequestFingerprint {
 
     private RequestFingerprint() {

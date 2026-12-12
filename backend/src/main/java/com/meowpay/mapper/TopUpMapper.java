@@ -3,7 +3,7 @@ package com.meowpay.mapper;
 import com.meowpay.dto.request.TopUpRequest;
 import com.meowpay.dto.response.TopUpResponse;
 import com.meowpay.entity.TopUp;
-import com.meowpay.service.model.TopUpCommand;
+import com.meowpay.util.TopUpCommand;
 
 public final class TopUpMapper {
 

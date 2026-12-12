@@ -2,51 +2,26 @@ spring:
   application:
     name: meowpay
   profiles:
-    # Settings shared by every environment live here; application-dev.yml and
-    # application-prod.yml hold the differences. With no profile set (IDE, mvn spring-boot:run)
-    # the app runs as dev.
     default: dev
   datasource:
     hikari:
-      # InnoDB defaults to REPEATABLE READ, which adds gap locks and snapshot reads we do not
-      # want here. Correctness comes from explicit row locks (SELECT ... FOR UPDATE) and unique
-      # constraints, so READ COMMITTED is enough and keeps lock footprints small.
       transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
-    # Flyway owns the schema; Hibernate only checks that entities match it.
     hibernate:
       ddl-auto: validate
     open-in-view: false
     properties:
-      # Store and read every timestamp in UTC, whatever the server or JVM time zone is.
       hibernate.jdbc.time_zone: UTC
   flyway:
     enabled: true
   jackson:
-    # Money input must be exact: reject 1.5 or "100" for a long instead of silently
-    # truncating or coercing them.
     deserialization:
       accept-float-as-int: false
     mapper:
       allow-coercion-of-scalars: false
 
-management:
-  endpoints:
-    web:
-      exposure:
-        # Health only. nginx forwards just /api/, so even this stays inside the container network.
-        include: health
-  endpoint:
-    health:
-      probes:
-        # /actuator/health/liveness and /actuator/health/readiness, used by container health checks.
-        enabled: true
-      group:
-        readiness:
-          # Ready means able to serve requests, which needs the database.
-          include: readinessState,db
-
 server:
-  port: ${PORT:8080}
+  ports:
+    - "8080:8080"
   error:
     include-stacktrace: never

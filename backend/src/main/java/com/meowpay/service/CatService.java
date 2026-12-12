@@ -6,7 +6,7 @@ import com.meowpay.exception.ErrorCode;
 import com.meowpay.exception.MeowPayException;
 import com.meowpay.mapper.CatMapper;
 import com.meowpay.repository.CatRepository;
-import com.meowpay.service.model.CatName;
+import com.meowpay.util.CatName;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -48,20 +48,12 @@ public class CatService {
         try {
             cat = catRepository.saveAndFlush(Cat.named(name));
         } catch (DataIntegrityViolationException e) {
-            // Two requests for the same new name can both pass the check above; the UNIQUE
-            // index lets one win and this one gets the same answer a later request would.
-            throw nameTaken(name);
+                      throw nameTaken(name);
         }
         log.atInfo().addKeyValue("catId", cat.getId()).log("Cat created");
         return CatMapper.toResponse(cat);
     }
 
-    /**
-     * Soft-deletes an empty cat. The row lock is the same one transfers and top-ups take, so the
-     * balance cannot change between the zero-balance check and the delete: a concurrent incoming
-     * transfer either commits first (and the delete is refused) or waits and then finds the cat
-     * gone.
-     */
     @Transactional
     public void deleteCat(long catId) {
         Cat cat = catRepository.findByIdForUpdate(catId)

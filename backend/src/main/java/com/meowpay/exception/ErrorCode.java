@@ -2,10 +2,7 @@ package com.meowpay.exception;
 
 import org.springframework.http.HttpStatus;
 
-/**
- * Stable, machine-readable error codes. Clients (our UI included) switch on {@code code},
- * never on the human-readable title or detail, so these names are part of the API contract.
- */
+
 public enum ErrorCode {
 
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Request validation failed"),

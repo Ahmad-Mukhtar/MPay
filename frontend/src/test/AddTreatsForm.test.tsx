@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NETWORK_ERROR, type topUp } from '../api/client'
 import type { Cat, TopUp } from '../api/types'
-import { AddTreatsForm } from './AddTreatsForm'
+import { AddTreatsForm } from '../components/AddTreatsForm'
 
 const shadow: Cat = { id: 5, name: 'Shadow', balance: 0 }
 const added: TopUp = { id: 'u1', catId: 5, amount: 40, createdAt: '2026-01-01T00:00:00Z' }

@@ -1,5 +1,6 @@
 package com.meowpay.controller;
 
+import com.meowpay.common.ApiHeaders;
 import com.meowpay.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

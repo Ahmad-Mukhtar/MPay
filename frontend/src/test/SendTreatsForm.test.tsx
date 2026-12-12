@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NETWORK_ERROR, type sendTransfer } from '../api/client'
 import type { Cat, Transfer } from '../api/types'
-import { SendTreatsForm } from './SendTreatsForm'
+import { SendTreatsForm } from '../components/SendTreatsForm'
 
 const luna: Cat = { id: 1, name: 'Luna', balance: 250 }
 const oliver: Cat = { id: 2, name: 'Oliver', balance: 100 }

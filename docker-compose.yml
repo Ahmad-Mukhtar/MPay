@@ -11,13 +11,6 @@ services:
       - "3306:3306"
     volumes:
       - db-data:/var/lib/mysql
-    healthcheck:
-      # TCP on purpose: during first-run initialisation MySQL runs a temporary server with
-      # networking disabled, and a socket ping would report healthy too early.
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u meowpay -pmeowpay --silent"]
-      interval: 3s
-      timeout: 3s
-      retries: 40
 
   backend:
     build: ./backend
@@ -29,8 +22,7 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      db:
-        condition: service_healthy
+      - db
 
   frontend:
     build: ./frontend

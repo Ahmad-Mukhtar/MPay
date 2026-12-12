@@ -15,12 +15,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * One signed movement of treats on one cat's account. Debits are negative and credits positive,
- * so a cat's balance is always the plain sum of its entries. Each entry points at what caused
- * it: a transfer, a top-up or a withdrawal. {@link Immutable}: Hibernate will insert these but never issue an
- * UPDATE for them.
- */
+
 @Entity
 @Immutable
 @Table(name = "ledger_entries")

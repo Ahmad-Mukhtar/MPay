@@ -3,7 +3,7 @@ package com.meowpay.mapper;
 import com.meowpay.dto.request.TransferRequest;
 import com.meowpay.dto.response.TransferResponse;
 import com.meowpay.entity.Transfer;
-import com.meowpay.service.model.TransferCommand;
+import com.meowpay.util.TransferCommand;
 
 public final class TransferMapper {
 

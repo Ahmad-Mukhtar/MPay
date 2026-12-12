@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ApiError, NETWORK_ERROR } from './client'
-import { friendlyMessage } from './errorMessages'
+import { ApiError, NETWORK_ERROR } from '../api/client'
+import { friendlyMessage } from '../api/errorMessages'
 
 describe('friendlyMessage', () => {
   it.each([

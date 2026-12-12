@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatTreats, parseAmount } from './treats'
+import { formatTreats, parseAmount } from '../lib/treats'
 
 describe('parseAmount', () => {
   it.each([

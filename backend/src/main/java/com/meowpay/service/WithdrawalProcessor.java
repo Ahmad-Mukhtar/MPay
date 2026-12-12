@@ -8,9 +8,9 @@ import com.meowpay.exception.MeowPayException;
 import com.meowpay.mapper.WithdrawalMapper;
 import com.meowpay.repository.CatRepository;
 import com.meowpay.repository.WithdrawalRepository;
-import com.meowpay.service.model.IdempotencyKey;
-import com.meowpay.service.model.WithdrawalCommand;
-import com.meowpay.service.model.WithdrawalOutcome;
+import com.meowpay.util.IdempotencyKey;
+import com.meowpay.util.WithdrawalCommand;
+import com.meowpay.util.WithdrawalOutcome;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,10 +19,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
-/**
- * The withdrawal transaction: lock the cat, check and debit its balance, record the withdrawal
- * and its ledger entry, all or nothing. Only {@link WithdrawalService} should call it.
- */
 @Component
 public class WithdrawalProcessor {
 
@@ -46,8 +42,6 @@ public class WithdrawalProcessor {
             return previous.get();
         }
 
-        // Same row lock as transfers, top-ups and deletes: the balance check and the debit cannot
-        // interleave with any other change to this cat's treats.
         Cat cat = catRepository.findByIdForUpdate(command.catId())
                 .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new MeowPayException(ErrorCode.CAT_NOT_FOUND,
@@ -60,12 +54,10 @@ public class WithdrawalProcessor {
             cat.debit(command.amount());
             withdrawal = Withdrawal.completed(key.value(), hash, command.catId(), command.amount(), now);
         } else {
-            // Recorded like a declined transfer, so a retry with this key never succeeds later.
             withdrawal = Withdrawal.declined(key.value(), hash, command.catId(), command.amount(),
                     ErrorCode.INSUFFICIENT_FUNDS, now);
         }
 
-        // Flush now so a duplicate idempotency key fails here, before the ledger write.
         withdrawalRepository.saveAndFlush(withdrawal);
         if (withdrawal.getStatus() == TransferStatus.COMPLETED) {
             ledgerService.recordWithdrawal(withdrawal.getId(), command.catId(), command.amount(), now);
@@ -73,7 +65,6 @@ public class WithdrawalProcessor {
         return new WithdrawalOutcome(WithdrawalMapper.toResponse(withdrawal), false);
     }
 
-    /** Same rules as transfers: same payload replays, a different payload is a conflict. */
     @Transactional(readOnly = true)
     public Optional<WithdrawalOutcome> findPrevious(IdempotencyKey key, WithdrawalCommand command) {
         return withdrawalRepository.findByIdempotencyKey(key.value()).map(existing -> {

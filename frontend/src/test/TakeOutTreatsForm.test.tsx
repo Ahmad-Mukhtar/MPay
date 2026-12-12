@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NETWORK_ERROR, type withdraw } from '../api/client'
 import type { Cat, Withdrawal } from '../api/types'
-import { TakeOutTreatsForm } from './TakeOutTreatsForm'
+import { TakeOutTreatsForm } from '../components/TakeOutTreatsForm'
 
 type TakeOut = typeof withdraw
 

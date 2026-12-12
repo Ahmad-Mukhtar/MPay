@@ -2,9 +2,9 @@ package com.meowpay.service;
 
 import com.meowpay.dto.response.WithdrawalResponse;
 import com.meowpay.exception.MeowPayException;
-import com.meowpay.service.model.IdempotencyKey;
-import com.meowpay.service.model.WithdrawalCommand;
-import com.meowpay.service.model.WithdrawalOutcome;
+import com.meowpay.util.IdempotencyKey;
+import com.meowpay.util.WithdrawalCommand;
+import com.meowpay.util.WithdrawalOutcome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -20,7 +20,6 @@ public class WithdrawalService {
         this.processor = processor;
     }
 
-    /** Not transactional, for the same reasons as {@link TransferService#transfer}. */
     public WithdrawalOutcome withdraw(IdempotencyKey key, WithdrawalCommand command) {
         try {
             WithdrawalOutcome outcome = IdempotencyRaceRecovery.run(

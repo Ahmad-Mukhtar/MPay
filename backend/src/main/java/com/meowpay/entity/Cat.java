@@ -9,10 +9,6 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/**
- * A cat's wallet. {@code balance} is a whole number of treats; treats are indivisible, so a
- * {@code long} is exact and needs no rounding rules.
- */
 @Entity
 @Table(name = "cats")
 public class Cat {
@@ -27,7 +23,6 @@ public class Cat {
     @Column(nullable = false)
     private long balance;
 
-    /** Set when the cat is deleted; the row is kept so its history stays auditable. */
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -35,7 +30,6 @@ public class Cat {
         // for JPA
     }
 
-    /** A new wallet always starts empty; treats only arrive through ledgered money-in flows. */
     public static Cat named(String name) {
         Cat cat = new Cat();
         cat.name = name;
@@ -59,10 +53,7 @@ public class Cat {
         return deletedAt != null;
     }
 
-    /**
-     * Callers must check the balance first and report it to the user; this guard only catches a
-     * programming error that would strand treats on a deleted cat.
-     */
+
     public void markDeleted(Instant at) {
         if (balance != 0) {
             throw new IllegalStateException("Cannot delete cat " + id + " with a non-zero balance");
@@ -74,10 +65,7 @@ public class Cat {
         return balance >= amount;
     }
 
-    /**
-     * Callers must check {@link #canAfford(long)} first; this guard only catches a programming
-     * error, it is not how insufficient funds are reported to users.
-     */
+
     public void debit(long amount) {
         requirePositive(amount);
         if (!canAfford(amount)) {

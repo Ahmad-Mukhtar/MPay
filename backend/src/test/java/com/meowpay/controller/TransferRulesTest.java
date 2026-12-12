@@ -1,6 +1,7 @@
 package com.meowpay.controller;
 
-import com.meowpay.service.model.IdempotencyKey;
+import com.meowpay.common.ApiHeaders;
+import com.meowpay.util.IdempotencyKey;
 import com.meowpay.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Business rules and input validation of POST /api/transfers, against real MySQL. */
 class TransferRulesTest extends IntegrationTest {
 
     private static final long UNKNOWN_CAT_ID = 999_999L;

@@ -16,10 +16,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * The audit record of one transfer request and its outcome. Written once, never changed
- * ({@link Immutable}), and doubles as the idempotency store.
- */
+
 @Entity
 @Immutable
 @Table(name = "transfers")

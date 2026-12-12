@@ -1,10 +1,6 @@
 package com.meowpay.exception;
 
-/**
- * An expected, client-facing failure. The handler turns it into a problem-details response
- * carrying {@link #getCode()}; it is never logged as an error because nothing went wrong
- * on our side.
- */
+
 public class MeowPayException extends RuntimeException {
 
     private final ErrorCode code;

@@ -8,9 +8,9 @@ import com.meowpay.exception.MeowPayException;
 import com.meowpay.mapper.TransferMapper;
 import com.meowpay.repository.CatRepository;
 import com.meowpay.repository.TransferRepository;
-import com.meowpay.service.model.IdempotencyKey;
-import com.meowpay.service.model.TransferCommand;
-import com.meowpay.service.model.TransferOutcome;
+import com.meowpay.util.IdempotencyKey;
+import com.meowpay.util.TransferCommand;
+import com.meowpay.util.TransferOutcome;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +19,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
-/**
- * The money-moving transaction. Everything in {@link #process} commits or rolls back together:
- * the balance updates, the transfer record and its ledger entries. Only {@link TransferService}
- * should call it.
- */
+
 @Component
 public class TransferProcessor {
 
@@ -51,12 +47,10 @@ public class TransferProcessor {
         }
 
         Parties parties = lockParties(command.fromCatId(), command.toCatId());
-        // The database stores microseconds; truncating keeps a replayed response byte-identical.
         Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
         String hash = command.requestHash();
 
-        // The balance check happens while we hold the sender's row lock, so no concurrent
-        // transfer can spend the same treats between this check and the debit.
+
         Transfer transfer;
         if (parties.sender().canAfford(command.amount())) {
             parties.sender().debit(command.amount());
@@ -64,13 +58,10 @@ public class TransferProcessor {
             transfer = Transfer.completed(key.value(), hash, command.fromCatId(), command.toCatId(),
                     command.amount(), now);
         } else {
-            // A decline is a business outcome, not an error: we commit it so a retry with the
-            // same key gets the same answer instead of silently succeeding later.
             transfer = Transfer.declined(key.value(), hash, command.fromCatId(), command.toCatId(),
                     command.amount(), ErrorCode.INSUFFICIENT_FUNDS, now);
         }
 
-        // Flush now so a duplicate idempotency key fails here, before any ledger work.
         transferRepository.saveAndFlush(transfer);
         if (transfer.getStatus() == TransferStatus.COMPLETED) {
             ledgerService.recordTransfer(transfer.getId(), command.fromCatId(), command.toCatId(),
@@ -79,11 +70,7 @@ public class TransferProcessor {
         return new TransferOutcome(TransferMapper.toResponse(transfer), false);
     }
 
-    /**
-     * Looks up an earlier request with this key. Same payload: return its stored outcome
-     * unchanged (no money moves again). Different payload: the client reused a key for a
-     * different transfer, so we refuse instead of guessing which one it meant.
-     */
+
     @Transactional(readOnly = true)
     public Optional<TransferOutcome> findPrevious(IdempotencyKey key, TransferCommand command) {
         return transferRepository.findByIdempotencyKey(key.value()).map(existing -> {
@@ -95,11 +82,7 @@ public class TransferProcessor {
         });
     }
 
-    /**
-     * Locks both cats in ascending id order, whichever is the sender. If A→B and B→A run at the
-     * same time, both try to lock min(A, B) first, so one waits for the other instead of each
-     * holding one lock and waiting for the other's (a deadlock).
-     */
+
     private Parties lockParties(long fromCatId, long toCatId) {
         Cat first = lockCat(Math.min(fromCatId, toCatId));
         Cat second = lockCat(Math.max(fromCatId, toCatId));

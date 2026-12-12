@@ -15,7 +15,6 @@ public interface TransferRepository extends JpaRepository<Transfer, UUID> {
 
     Optional<Transfer> findByIdempotencyKey(String idempotencyKey);
 
-    /** Sent and received transfers, newest first; id breaks ties so the order is stable. */
     @Query("""
             select new com.meowpay.repository.projection.TransferActivityRow(
                 t.id, t.fromCatId, sender.name, t.toCatId, recipient.name,

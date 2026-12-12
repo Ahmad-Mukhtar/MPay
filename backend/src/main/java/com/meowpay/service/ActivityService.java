@@ -33,11 +33,7 @@ public class ActivityService {
         this.catService = catService;
     }
 
-    /**
-     * The newest {@code limit} transfers, top-ups and withdrawals for a cat. Each query is
-     * already limited: the newest N items overall are always among the newest N of each kind,
-     * so merging the lists and cutting to N is exact.
-     */
+
     @Transactional(readOnly = true)
     public List<ActivityItem> activity(long catId, int limit) {
         catService.requireExists(catId);

@@ -1,11 +1,13 @@
 package com.meowpay.controller;
 
+import com.meowpay.api.annotation.IdempotencyKeyHeader;
+import com.meowpay.common.ApiHeaders;
 import com.meowpay.dto.request.TopUpRequest;
 import com.meowpay.dto.response.TopUpResponse;
 import com.meowpay.mapper.TopUpMapper;
 import com.meowpay.service.TopUpService;
-import com.meowpay.service.model.IdempotencyKey;
-import com.meowpay.service.model.TopUpOutcome;
+import com.meowpay.util.IdempotencyKey;
+import com.meowpay.util.TopUpOutcome;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +28,6 @@ public class TopUpController {
         this.topUpService = topUpService;
     }
 
-    /** 201 with the top-up; a retry with the same key returns it again with {@code Idempotent-Replayed: true}. */
     @PostMapping
     public ResponseEntity<TopUpResponse> topUp(
             @PathVariable long catId,

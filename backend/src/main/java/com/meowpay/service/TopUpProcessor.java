@@ -7,9 +7,9 @@ import com.meowpay.exception.MeowPayException;
 import com.meowpay.mapper.TopUpMapper;
 import com.meowpay.repository.CatRepository;
 import com.meowpay.repository.TopUpRepository;
-import com.meowpay.service.model.IdempotencyKey;
-import com.meowpay.service.model.TopUpCommand;
-import com.meowpay.service.model.TopUpOutcome;
+import com.meowpay.util.IdempotencyKey;
+import com.meowpay.util.TopUpCommand;
+import com.meowpay.util.TopUpOutcome;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,10 +18,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
-/**
- * The top-up transaction: credit the cat, record the top-up and its ledger entry, all or
- * nothing. Only {@link TopUpService} should call it.
- */
 @Component
 public class TopUpProcessor {
 
@@ -45,8 +41,6 @@ public class TopUpProcessor {
             return previous.get();
         }
 
-        // Same row lock as transfers and deletes: the credit cannot interleave with a concurrent
-        // debit (lost update) or land on a cat that is being deleted.
         Cat cat = catRepository.findByIdForUpdate(command.catId())
                 .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new MeowPayException(ErrorCode.CAT_NOT_FOUND,
@@ -55,13 +49,11 @@ public class TopUpProcessor {
 
         cat.credit(command.amount());
         TopUp topUp = TopUp.of(key.value(), command.requestHash(), command.catId(), command.amount(), now);
-        // Flush now so a duplicate idempotency key fails here, before the ledger write.
         topUpRepository.saveAndFlush(topUp);
         ledgerService.recordTopUp(topUp.getId(), command.catId(), command.amount(), now);
         return new TopUpOutcome(TopUpMapper.toResponse(topUp), false);
     }
 
-    /** Same rules as transfers: same payload replays, a different payload is a conflict. */
     @Transactional(readOnly = true)
     public Optional<TopUpOutcome> findPrevious(IdempotencyKey key, TopUpCommand command) {
         return topUpRepository.findByIdempotencyKey(key.value()).map(existing -> {

@@ -1,12 +1,14 @@
 package com.meowpay.controller;
 
+import com.meowpay.api.annotation.IdempotencyKeyHeader;
+import com.meowpay.common.ApiHeaders;
 import com.meowpay.dto.request.WithdrawalRequest;
 import com.meowpay.dto.response.WithdrawalResponse;
 import com.meowpay.exception.Problems;
 import com.meowpay.mapper.WithdrawalMapper;
 import com.meowpay.service.WithdrawalService;
-import com.meowpay.service.model.IdempotencyKey;
-import com.meowpay.service.model.WithdrawalOutcome;
+import com.meowpay.util.IdempotencyKey;
+import com.meowpay.util.WithdrawalOutcome;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -28,11 +30,6 @@ public class WithdrawalController {
         this.withdrawalService = withdrawalService;
     }
 
-    /**
-     * 201 with the withdrawal when treats were taken out; 422 INSUFFICIENT_FUNDS when it was
-     * declined (and recorded). A retry with the same key gets the same status and body back,
-     * plus {@code Idempotent-Replayed: true}.
-     */
     @PostMapping
     public ResponseEntity<Object> withdraw(
             @PathVariable long catId,
@@ -47,10 +44,10 @@ public class WithdrawalController {
         if (outcome.replayed()) {
             response.header(ApiHeaders.IDEMPOTENT_REPLAYED, Boolean.TRUE.toString());
         }
-        return response.body(outcome.declined() ? declinedProblem(outcome.withdrawal()) : outcome.withdrawal());
+        return response.body(outcome.declined() ? declinedWithdrawl(outcome.withdrawal()) : outcome.withdrawal());
     }
 
-    private static ProblemDetail declinedProblem(WithdrawalResponse withdrawal) {
+    private static ProblemDetail declinedWithdrawl(WithdrawalResponse withdrawal) {
         ProblemDetail problem = Problems.of(withdrawal.failureCode(),
                 "Not enough treats to take out " + withdrawal.amount());
         problem.setProperty("withdrawalId", withdrawal.id());

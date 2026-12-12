@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, deleteCat, getActivity, NETWORK_ERROR, sendTransfer, topUp, withdraw } from './client'
+import { ApiError, deleteCat, getActivity, NETWORK_ERROR, sendTransfer, topUp, withdraw } from '../api/client'
 
 function mockFetch(impl: () => Promise<Response>) {
   const fetchMock = vi.fn(impl)

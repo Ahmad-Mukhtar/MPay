@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Cat } from '../api/types'
-import { CatPicker } from './CatPicker'
+import { CatPicker } from '../components/CatPicker'
 
 // 100 cats, the case the dropdown is for, plus two easy-to-find names.
 const cats: Cat[] = [
