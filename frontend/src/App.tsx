@@ -101,7 +101,7 @@ export default function App() {
           <Fragment key={cat.id}>
             <section className="cat-header" aria-label={`${cat.name}'s jar`}>
               <WalletTag cat={cat} />
-              <RemoveCatControl cat={cat} onRemoved={handleRemoved} onSettled={handleSettled} />
+              <RemoveCatControl cat={cat} cats={cats} onRemoved={handleRemoved} onSettled={handleSettled} />
             </section>
             <div className="columns">
               <ActionTabs
