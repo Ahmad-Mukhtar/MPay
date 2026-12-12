@@ -197,6 +197,17 @@ old files. Then:
    `./mvnw clean verify` all 82 tests passed. The README now says that existing databases need
    one reset and IDE builds one `clean`.
 
+## Phase 9: dev and prod profiles
+Ahmad dropped the `meowpay` database and the app failed with "Unknown database": the URL names
+the database, so the connection fails before Flyway can run. On request the AI first only
+explained the fix (`createDatabaseIfNotExist=true`, for development only). Ahmad applied it and
+then asked for dev and prod profiles. `dev` became the default and keeps that option; `prod`
+requires the database settings, never creates the database, turns off the API docs and logs
+JSON. Ahmad's own in-progress `docker-compose.prod.yml` was left out of the AI's commits.
+Verified: 86 backend tests (4 new profile tests); with the jar, prod without settings refused
+to start, prod with settings served the API, returned 404 for the docs and logged JSON, and dev
+recreated a dropped database and Flyway rebuilt it.
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or

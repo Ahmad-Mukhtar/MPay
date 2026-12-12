@@ -32,6 +32,7 @@ cats, see activity. Anything else goes into the README under "What I'd do next" 
 - Migrations are append-only once released: add a new `V<n>__*.sql`, never edit an old one.
 - Controllers stay thin: map DTOs, delegate to services. Entities never leave the service layer.
 - Errors go through the global `@RestControllerAdvice` as `ProblemDetail` with a stable `code`.
+- Profiles: `dev` is the default (local defaults, recreates a dropped database, Swagger on); `prod` needs `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, never creates the database, hides API docs and logs JSON. Shared settings stay in `application.yml`; only real differences go in `application-dev.yml` / `application-prod.yml`.
 - Constructor injection only. No dead code, TODOs or commented-out code.
 - Comments explain *why*, not *what*.
 - Commits: small, conventional (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), never squashed.

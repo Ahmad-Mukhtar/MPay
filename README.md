@@ -78,6 +78,20 @@ cd frontend && npm ci && npm run dev          # UI on :5173, proxies /api to :80
 
 If you started the full stack before, stop its backend and frontend first (`docker compose stop backend frontend`) so the ports are free.
 
+### Profiles: dev and prod
+
+The backend has two Spring profiles. Shared settings are in `application.yml`; the
+differences are in `application-dev.yml` and `application-prod.yml`.
+
+| | `dev` (the default) | `prod` |
+|---|---|---|
+| How it is chosen | no profile set (IDE, `mvnw spring-boot:run`), or `SPRING_PROFILES_ACTIVE=dev` as in `docker-compose.yml` | `SPRING_PROFILES_ACTIVE=prod` |
+| Database settings | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, with defaults matching `docker-compose.yml` | the same variables, all required, no defaults |
+| Dropped `meowpay` database | recreated on connect (`createDatabaseIfNotExist=true`), then rebuilt by Flyway | never created; the database must exist |
+| API docs and Swagger UI | on | off (404) |
+| Logs | readable console text | one JSON object per line (ECS) |
+
+
 ### Run the tests
 
 ```bash
