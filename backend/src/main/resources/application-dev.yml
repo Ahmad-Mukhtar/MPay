@@ -6,3 +6,9 @@ spring:
     url: ${DB_URL:jdbc:mysql://localhost:3306/meowpay?createDatabaseIfNotExist=true}
     username: ${DB_USERNAME:meowpay}
     password: ${DB_PASSWORD:meowpay}
+
+management:
+  endpoint:
+    health:
+      # Show which check failed (database, disk space) when debugging locally.
+      show-details: always

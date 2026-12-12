@@ -30,6 +30,22 @@ spring:
     mapper:
       allow-coercion-of-scalars: false
 
+management:
+  endpoints:
+    web:
+      exposure:
+        # Health only. nginx forwards just /api/, so even this stays inside the container network.
+        include: health
+  endpoint:
+    health:
+      probes:
+        # /actuator/health/liveness and /actuator/health/readiness, used by container health checks.
+        enabled: true
+      group:
+        readiness:
+          # Ready means able to serve requests, which needs the database.
+          include: readinessState,db
+
 server:
   port: ${PORT:8080}
   error:
