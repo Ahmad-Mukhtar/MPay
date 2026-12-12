@@ -12,18 +12,15 @@ spring:
       # constraints, so READ COMMITTED is enough and keeps lock footprints small.
       transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
-    # schema.sql owns the schema; Hibernate only checks that entities match it.
+    # Flyway owns the schema; Hibernate only checks that entities match it.
     hibernate:
       ddl-auto: validate
     open-in-view: false
     properties:
       # Store and read every timestamp in UTC, whatever the server or JVM time zone is.
       hibernate.jdbc.time_zone: UTC
-  sql:
-    init:
-      # Run schema.sql and data.sql on every startup, also against MySQL (by default Spring
-      # Boot runs them only for embedded databases). Both scripts are safe to repeat.
-      mode: always
+  flyway:
+    enabled: true
   jackson:
     # Money input must be exact: reject 1.5 or "100" for a long instead of silently
     # truncating or coercing them.
