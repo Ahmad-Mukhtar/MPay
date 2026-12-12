@@ -22,7 +22,8 @@ services:
   backend:
     build: ./backend
     environment:
-      DB_URL: jdbc:mysql://db:3306/meowpay
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:mysql://db:3306/meowpay?createDatabaseIfNotExist=true
       DB_USERNAME: meowpay
       DB_PASSWORD: meowpay
     ports:

@@ -1,11 +1,12 @@
 spring:
   application:
     name: meowpay
+  profiles:
+    # Settings shared by every environment live here; application-dev.yml and
+    # application-prod.yml hold the differences. With no profile set (IDE, mvn spring-boot:run)
+    # the app runs as dev.
+    default: dev
   datasource:
-    # Local defaults match docker-compose.yml; override via env vars in any other environment.
-    url: ${DB_URL:jdbc:mysql://localhost:3306/meowpay}
-    username: ${DB_USERNAME:meowpay}
-    password: ${DB_PASSWORD:meowpay}
     hikari:
       # InnoDB defaults to REPEATABLE READ, which adds gap locks and snapshot reads we do not
       # want here. Correctness comes from explicit row locks (SELECT ... FOR UPDATE) and unique
