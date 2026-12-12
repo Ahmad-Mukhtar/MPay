@@ -38,7 +38,7 @@ What you can do in the UI:
               dto          request/response records; mapper converts entity → dto
               exception    ErrorCode, problem-details handler
                ▼
-            MySQL 8.4 / InnoDB (Flyway migrations V1–V5)
+            MySQL 8.4 / InnoDB (one Flyway migration, V1__schema.sql)
               cats · transfers · top_ups · withdrawals · ledger_entries
 ```
 
@@ -60,8 +60,11 @@ The API is documented at **http://localhost:8080/swagger-ui.html** (OpenAPI JSON
 and takes a few minutes.
 
 Stop with `Ctrl+C`; `docker compose down -v` also deletes the database volume (resets the data).
-If you ran an earlier version of this repo, run `docker compose down -v` once first: the
-migrations changed before release, and Flyway refuses a database built from the old ones.
+If you ran an earlier version of this repo, reset its database once first
+(`docker compose down -v`, or drop and recreate the `meowpay` schema): the five migrations
+V1–V5 were folded into one `V1__schema.sql` before release, and Flyway refuses a database
+built from the old ones. When running from an IDE or Maven, also run `./mvnw clean` once, so
+stale copies of the old migration files in `target/` are not picked up.
 
 ### Run for development (hot reload)
 

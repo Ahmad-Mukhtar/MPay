@@ -182,6 +182,21 @@ asked to go back to Flyway. All four commits were undone with `git revert` (hist
 rewritten); the backend is identical to before phase 6. Verified: 82 backend tests pass, and
 on a fresh database Flyway applied V1–V5 and seeded the five cats with no errors.
 
+## Phase 8: one migration file
+Ahmad asked for a single migration holding the latest schema instead of V1–V5. The AI wrote
+`V1__schema.sql` (all tables in their final shape, then the demo-cat seed) and deleted the
+old files. Then:
+
+1. **Proved it builds the same database.** In a throwaway MySQL 8.4 container, the old V1–V5
+   went into one database and the new V1 into another, and `SHOW CREATE TABLE` was compared
+   for every table, ignoring column order. The first comparison differed only in the charset
+   tag of CHECK literals (`_latin1` vs `_utf8mb4`), which came from the `mysql` client session;
+   with the client set to utf8mb4 all five tables and the seed data were identical.
+2. **A stale build, not a bug.** The first test run failed in all 82 tests: Flyway still found
+   `V2__seed_cats.sql`, because Maven had left the deleted files in `target/classes`. After
+   `./mvnw clean verify` all 82 tests passed. The README now says that existing databases need
+   one reset and IDE builds one `clean`.
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or
