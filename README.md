@@ -6,10 +6,11 @@ and are indivisible.
 
 What you can do in the UI:
 - **pick a cat** from a searchable dropdown (type part of a name; it stays usable with
-  hundreds of cats) or **add a cat** (it starts with 0 treats),
+  hundreds of cats) or **add a cat** in a dialog that previews its collar tag (it starts
+  with 0 treats),
 - for the selected cat: **send treats** to another cat, **add treats**, or **take treats out**,
-- see success or a clear error, and the cat's activity (added, taken out, sent, received,
-  declined),
+- see success or a clear error, and the cat's activity, naming the jars involved ("Sent from
+  Luna to Oliver", "Taken out of Luna's jar"; taken-out amounts in red, declines crossed out),
 - **remove a cat**: if its jar is not empty, the confirm step offers to take all treats out
   first, then removes it.
 
@@ -255,6 +256,16 @@ be server-side search (`GET /api/cats?query=`) instead of loading every cat.
 **Activity merges three sources.** The feed reads the newest `limit` transfers, top-ups and
 withdrawals and merges them in memory. That is exact: the newest N overall are always among the
 newest N of each kind.
+
+**Activity scrolls inside its panel, with "Show older" rather than page numbers.** The list
+is about seven rows tall and scrolls on its own, so the page length never depends on how busy
+a cat is. Page numbers fit poorly with a feed that grows at the top: page 2 shifts every time a
+new entry arrives. "Show older activity" asks for 20 more, up to the API's limit of 100;
+beyond that needs cursor pagination (see below).
+
+**Add a cat uses the native `<dialog>`.** `showModal()` gives focus trapping, Escape to close
+and an inert page behind it without a library. The form is mounted only while the dialog is
+open, so each opening starts empty.
 
 **MySQL everywhere, including tests (no H2).** The behaviour under test is InnoDB row
 locking, duplicate-key handling, collations and CHECK constraints; H2 emulates those

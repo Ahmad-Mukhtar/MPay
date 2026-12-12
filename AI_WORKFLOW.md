@@ -153,6 +153,25 @@ form's "To" field. Then:
 3. **Reopening the list did not show the selected cat** (it opened scrolled to the top). It
    now scrolls the selected cat into view once, when the list opens.
 
+## Phase 5: add-cat dialog and a readable, bounded activity feed
+Ahmad asked for "Add a cat" to open a dialog, for taken-out amounts in the delete-button red,
+for activity entries to name the cats involved, and for the activity list not to make the page
+long once a cat has hundreds of entries (scroll or pagination, the AI's choice). The AI chose
+an in-panel scroll with a "Show older activity" button over page numbers, because page
+boundaries shift as new entries arrive at the top. Then:
+
+1. **The dialog was first committed without a browser check** (a usage limit cut that session
+   short), and the AI said so. It was checked the next session at 1280 px and 390 px: open,
+   type (the preview tag fills in, and a 48-character name wraps inside the tag), Escape,
+   reopen empty, submit (the new cat is selected). With 31 real activity entries the list was
+   496 px tall and "Show older" loaded the rest, then disappeared.
+2. **A formatting slip.** The AI ran Prettier without the project's style, which added
+   semicolons and double quotes to `AddCatForm.tsx` in a commit. It was caught when a test
+   edit no longer matched, and fixed in its own `style:` commit; unrelated reflows in other
+   files were reverted by hand.
+3. **jsdom has no `<dialog>` methods.** The test setup adds `showModal`/`close` stand-ins that
+   only toggle `open` and fire `close`; the real behaviour was checked in the browser.
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or
