@@ -172,6 +172,16 @@ boundaries shift as new entries arrive at the top. Then:
 3. **jsdom has no `<dialog>` methods.** The test setup adds `showModal`/`close` stand-ins that
    only toggle `open` and fire `close`; the real behaviour was checked in the browser.
 
+## Phases 6–7: Flyway removed, then restored
+Ahmad asked for Flyway to be removed. The AI replaced the migrations with a startup
+`schema.sql` + `data.sql`, its own choice, made without asking. Ahmad then asked for the
+schema to come from the JPA entities instead, so the AI moved every CHECK, key, index and
+collation onto the entities (`@Check`, `@Table`, `columnDefinition`) with `ddl-auto: update`
+and a Java seeder, and proved the generated schema against `information_schema`. Ahmad then
+asked to go back to Flyway. All four commits were undone with `git revert` (history kept, not
+rewritten); the backend is identical to before phase 6. Verified: 82 backend tests pass, and
+on a fresh database Flyway applied V1–V5 and seeded the five cats with no errors.
+
 ## Decisions the AI proposed that go slightly beyond the brief's wording
 - **Frontend idempotency key reuse on unknown outcomes.** The brief says "one idempotency key
   per submit attempt". The form does that, but if an attempt ends with a network error or
